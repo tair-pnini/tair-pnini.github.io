@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מגדל הספרות | משחק סדרת הסתכל ואמור</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rubik & Heebo for Hebrew, JetBrains Mono for LTR numbers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=JetBrains+Mono:wght@600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                        display: ['Rubik', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cream: '#FFFDF9',
+                        pastelLavender: '#EFE9FA',
+                        pastelMint: '#E3F8F1',
+                        pastelPeach: '#FFEAE3',
+                        pastelSky: '#E2F2FD',
+                        pastelLemon: '#FFF9DB',
+                        pastelRose: '#FCE7F3',
+                    },
+                    boxShadow: {
+                        'tactile': '0 4px 0 rgba(0, 0, 0, 0.08), 0 8px 16px rgba(0, 0, 0, 0.04)',
+                        'tactile-sm': '0 3px 0 rgba(0, 0, 0, 0.08)',
+                        'tactile-lg': '0 6px 0 rgba(0, 0, 0, 0.1), 0 12px 24px rgba(0, 0, 0, 0.06)',
+                        'soft': '0 10px 30px -5px rgba(148, 130, 180, 0.14)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFDF9;
+            background-image: 
+                radial-gradient(circle at 12% 18%, rgba(239, 233, 250, 0.75) 0%, transparent 38%),
+                radial-gradient(circle at 88% 15%, rgba(227, 248, 241, 0.75) 0%, transparent 38%),
+                radial-gradient(circle at 82% 85%, rgba(255, 234, 227, 0.75) 0%, transparent 40%),
+                radial-gradient(circle at 18% 82%, rgba(226, 242, 253, 0.75) 0%, transparent 38%);
+            min-height: 100vh;
+            color: #334155;
+            overflow-x: hidden;
+        }
+
+        /* Strict LTR enforcement for numbers and sequences */
+        .ltr-zone {
+            direction: ltr !important;
+            unicode-bidi: isolate;
+        }
+
+        /* Tactile Digit Tile Base */
+        .digit-tile {
+            font-family: 'JetBrains Mono', monospace;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-radius: 0.85rem;
+            font-weight: 800;
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+            user-select: none;
+        }
+
+        .digit-tile:hover {
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        /* Pastel Color Coding per Digit (1-9, 0) */
+        .digit-color-1 { background-color: #D8EEFE; color: #1E5B88; border: 2px solid #B5DCFA; box-shadow: 0 3px 0 #9CCDF6; }
+        .digit-color-2 { background-color: #FFE4D6; color: #9A3E1A; border: 2px solid #FFC8AE; box-shadow: 0 3px 0 #F9B290; }
+        .digit-color-3 { background-color: #D5F5E7; color: #176649; border: 2px solid #ACE8CE; box-shadow: 0 3px 0 #8CDAB8; }
+        .digit-color-4 { background-color: #EBE0FA; color: #542E8A; border: 2px solid #D3BFF5; box-shadow: 0 3px 0 #BFA3EE; }
+        .digit-color-5 { background-color: #FFF3C4; color: #855B0A; border: 2px solid #FCE28B; box-shadow: 0 3px 0 #F6D265; }
+        .digit-color-6 { background-color: #FCE0EE; color: #8E2558; border: 2px solid #F7BBD9; box-shadow: 0 3px 0 #EE9CC5; }
+        .digit-color-7 { background-color: #DDF7F7; color: #186468; border: 2px solid #B2EBEB; box-shadow: 0 3px 0 #8EDCDC; }
+        .digit-color-8 { background-color: #E7E9FD; color: #363F8F; border: 2px solid #C8CEFA; box-shadow: 0 3px 0 #AEB6F4; }
+        .digit-color-9 { background-color: #F4EAD8; color: #6D4B1E; border: 2px solid #E4D0AE; box-shadow: 0 3px 0 #D3B88C; }
+        .digit-color-0 { background-color: #EEF1F5; color: #475569; border: 2px solid #D8DFE8; box-shadow: 0 3px 0 #C2CCD8; }
+
+        /* Studio Materials Overrides */
+        .mat-wood {
+            background: linear-gradient(145deg, #F3DFC8 0%, #E3C39D 100%) !important;
+            color: #5C3A18 !important;
+            border: 2px solid #CFA87E !important;
+            box-shadow: 0 4px 0 #B88D60 !important;
+        }
+        .mat-marble {
+            background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 50%, #F1F5F9 100%) !important;
+            color: #334155 !important;
+            border: 2px solid #CBD5E1 !important;
+            box-shadow: 0 4px 0 #94A3B8 !important;
+        }
+        .mat-gold {
+            background: linear-gradient(135deg, #FEF08A 0%, #FACC15 55%, #EAB308 100%) !important;
+            color: #713F12 !important;
+            border: 2px solid #FDE047 !important;
+            box-shadow: 0 4px 0 #CA8A04, 0 0 12px rgba(250, 204, 21, 0.35) !important;
+        }
+        .mat-neon {
+            background: #231942 !important;
+            color: #72EFDD !important;
+            border: 2px solid #E0AAFF !important;
+            box-shadow: 0 4px 0 #7B2CBF, 0 0 12px rgba(224, 170, 255, 0.55) !important;
+            text-shadow: 0 0 6px rgba(114, 239, 221, 0.8);
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.75) translateY(8px); }
+            70% { transform: scale(1.05) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(4deg); }
+        }
+
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        .animate-float { animation: floatSlow 5s ease-in-out infinite; }
+
+        /* Tactile Button Press */
+        .btn-tactile {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+        }
+        .btn-tactile:hover:not(:disabled) {
+            filter: brightness(1.02);
+            transform: translateY(-1px);
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1) !important;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #FFFDF9; }
+        ::-webkit-scrollbar-thumb { background: #DDD6FE; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #C4B5FD; }
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-200 selection:text-purple-900">
+
+    <!-- Floating Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- Persistent Top Navigation Bar (Hidden on Welcome Screen) -->
+    <header id="top-navbar" class="hidden sticky top-0 z-40 backdrop-blur-md bg-white/80 border-b border-purple-100/80 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand / Home Link -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="navigateTo('hub')" id="nav-brand-btn" class="flex items-center gap-2 text-right group focus:outline-none">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-200 to-pink-200 border-2 border-purple-300 flex items-center justify-center font-mono font-extrabold text-purple-800 shadow-tactile-sm ltr-zone">
+                        12
+                    </div>
+                    <div>
+                        <span class="font-display font-extrabold text-lg text-slate-800 tracking-tight block leading-none">מגדל הספרות</span>
+                        <span id="nav-subtitle" class="text-xs text-slate-500 font-medium">הסתכל ואמור</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Stats & Actions -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- Points Pill -->
+                <div class="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-200 px-3 py-1.5 rounded-2xl shadow-tactile-sm" title="הנקודות שלך">
+                    <span class="text-base">⭐</span>
+                    <span id="nav-points" class="font-mono font-extrabold text-amber-800 text-sm sm:text-base ltr-zone">0</span>
+                    <span class="text-xs font-bold text-amber-700 hidden sm:inline">נק׳</span>
+                </div>
+
+                <!-- Extra Hints Pill -->
+                <div class="flex items-center gap-1.5 bg-sky-50 border-2 border-sky-200 px-3 py-1.5 rounded-2xl shadow-tactile-sm" title="רמזים נוספים שרכשת">
+                    <span class="text-base">💡</span>
+                    <span id="nav-hints" class="font-mono font-extrabold text-sky-800 text-sm sm:text-base ltr-zone">0</span>
+                </div>
+
+                <!-- Error Shields Pill (shown if > 0) -->
+                <div id="nav-shields-pill" class="hidden flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-200 px-3 py-1.5 rounded-2xl shadow-tactile-sm" title="מגני טעות לרצפים">
+                    <span class="text-base">🛡️</span>
+                    <span id="nav-shields" class="font-mono font-extrabold text-emerald-800 text-sm sm:text-base ltr-zone">0</span>
+                </div>
+
+                <!-- Shop Button -->
+                <button onclick="navigateTo('shop')" id="nav-shop-btn" class="relative btn-tactile flex items-center gap-1.5 bg-gradient-to-l from-purple-200 to-pink-200 hover:from-purple-300 hover:to-pink-300 text-purple-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-2xl border-2 border-purple-300 shadow-tactile-sm">
+                    <span>🛍️</span>
+                    <span>חנות פרסים</span>
+                    <span id="shop-affordable-badge" class="hidden absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-rose-400 border-2 border-white rounded-full animate-bounce"></span>
+                </button>
+
+                <!-- Back to Hub Button (shown inside game modes / shop) -->
+                <button onclick="navigateTo('hub')" id="nav-back-hub-btn" class="hidden btn-tactile flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3 py-2 rounded-2xl border-2 border-slate-200 shadow-tactile-sm">
+                    <span>🏠</span>
+                    <span>ללובי</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="app-container" class="max-w-5xl mx-auto px-4 py-6 sm:py-10">
+        <!-- Views are rendered dynamically here -->
+    </main>
+
+    <!-- Modal Overlay (for Pack 1 Summary, Art Scorecards, etc.) -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-content" class="bg-white rounded-3xl border-2 border-purple-200 shadow-2xl max-w-lg w-full p-6 sm:p-8 animate-pop max-h-[90vh] overflow-y-auto">
+            <!-- Modal body injected via JS -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="max-w-5xl mx-auto px-4 py-8 mt-8 border-t border-purple-100/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div>מגדל הספרות — משחק חשיבה, רצפים ואמנות מספרים · יצרה: ליבי</div>
+        <div class="flex items-center gap-4">
+            <button onclick="startPack1(true)" class="hover:text-purple-600 underline transition-colors">חזרה לחבילת הלימוד</button>
+            <button onclick="requestResetProgress()" class="hover:text-rose-500 underline transition-colors">איפוס התקדמות</button>
+            <a href="/gifted/play-ai/" class="hover:text-purple-600 underline transition-colors">עוד משחקים של תלמידים</a>
+        </div>
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           1. CORE LOOK-AND-SAY SEQUENCE ENGINE
+           ========================================================================== */
+        
+        /**
+         * Computes the next step in the Look-and-Say sequence.
+         * Example: "2" -> "12", "12" -> "1112", "1112" -> "3112"
+         */
+        function nextLookAndSay(seq) {
+            if (!seq || typeof seq !== 'string') return '';
+            let result = '';
+            let i = 0;
+            while (i < seq.length) {
+                let count = 1;
+                while (i + 1 < seq.length && seq[i] === seq[i + 1]) {
+                    count++;
+                    i++;
+                }
+                result += count.toString() + seq[i];
+                i++;
+            }
+            return result;
+        }
+
+        /**
+         * Groups consecutive identical digits into array of chunks for visual hints.
+         * Example: "1112" -> ["111", "2"]
+         */
+        function groupConsecutiveDigits(seq) {
+            if (!seq) return [];
+            const groups = [];
+            let current = seq[0];
+            for (let i = 1; i < seq.length; i++) {
+                if (seq[i] === seq[i - 1]) {
+                    current += seq[i];
+                } else {
+                    groups.push(current);
+                    current = seq[i];
+                }
+            }
+            groups.push(current);
+            return groups;
+        }
+
+        /**
+         * Generates a full sequence tower of `steps` rows starting from `seed`.
+         */
+        function generateTower(seed, steps) {
+            const rows = [seed];
+            for (let i = 1; i < steps; i++) {
+                rows.push(nextLookAndSay(rows[i - 1]));
+            }
+            return rows;
+        }
+
+        /**
+         * Sanitizes user digit input (allows only digits 0-9).
+         */
+        function cleanDigitInput(val) {
+            return (val || '').replace(/[^0-9]/g, '').trim();
+        }
+
+        /* ==========================================================================
+           2. GAME STATE & PERSISTENCE (localStorage)
+           ========================================================================== */
+        
+        const STORAGE_KEY = 'digit_tower_pastel_v1';
+
+        const DEFAULT_STATE = {
+            points: 0,
+            extraHints: 0,
+            errorShields: 0,
+            pack1Completed: false,
+            pack1Progress: {
+                towerIndex: 0, // 0, 1, 2
+                revealedCount: 0,
+                hintUsedInCurrentTower: false
+            },
+            unlockedItems: {
+                mat_wood: false,
+                mat_marble: false,
+                mat_gold: false,
+                mat_neon: false,
+                layout_wave: false,
+                layout_diamond: false,
+                outfit_crown: false,
+                outfit_sunglasses: false,
+                outfit_party: false,
+                outfit_bowtie: false
+            },
+            sandboxAchievements: {
+                height7: false,
+                eternal22: false,
+                hasDigit4: false,
+                seed4Digits: false
+            },
+            impostorStreak: 0,
+            bestImpostorStreak: 0,
+            artGallery: []
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+                const parsed = JSON.parse(raw);
+                return {
+                    ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+                    ...parsed,
+                    pack1Progress: { ...DEFAULT_STATE.pack1Progress, ...(parsed.pack1Progress || {}) },
+                    unlockedItems: { ...DEFAULT_STATE.unlockedItems, ...(parsed.unlockedItems || {}) },
+                    sandboxAchievements: { ...DEFAULT_STATE.sandboxAchievements, ...(parsed.sandboxAchievements || {}) }
+                };
+            } catch (e) {
+                console.warn('Could not load state from localStorage:', e);
+                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Could not save state:', e);
+            }
+            updateNavbar();
+        }
+
+        function addPoints(amount, reasonText) {
+            state.points += amount;
+            saveState();
+            if (reasonText) {
+                showToast(`+${amount} נקודות! ${reasonText}`, 'success');
+            }
+        }
+
+        /* ==========================================================================
+           3. TILE & VISUAL RENDERING HELPERS
+           ========================================================================== */
+
+        /**
+         * Renders a single digit tile with pastel color coding, optional studio material, and optional outfit.
+         */
+        function renderDigitTile(digit, options = {}) {
+            const {
+                size = 'md', // 'sm' | 'md' | 'lg'
+                material = 'classic', // 'classic' | 'wood' | 'marble' | 'gold' | 'neon'
+                outfit = 'none', // 'none' | 'crown' | 'sunglasses' | 'party' | 'bowtie'
+                grouped = false
+            } = options;
+
+            const sizeClasses = {
+                sm: 'w-8 h-9 text-base rounded-lg',
+                md: 'w-11 h-12 sm:w-12 sm:h-14 text-xl sm:text-2xl rounded-xl',
+                lg: 'w-13 h-14 sm:w-14 sm:h-16 text-2xl sm:text-3xl rounded-2xl'
+            }[size] || 'w-11 h-12 text-xl rounded-xl';
+
+            const colorClass = `digit-color-${digit}`;
+            const matClass = material !== 'classic' ? `mat-${material}` : '';
+
+            // Outfit overlay logic
+            let outfitHTML = '';
+            if (outfit === 'crown' && (digit === '1' || options.applyToAll)) {
+                outfitHTML = `<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-sm sm:text-base drop-shadow pointer-events-none">👑</span>`;
+            } else if (outfit === 'sunglasses' && (digit === '2' || options.applyToAll)) {
+                outfitHTML = `<span class="absolute -top-3 left-1/2 -translate-x-1/2 text-sm sm:text-base drop-shadow pointer-events-none">🕶️</span>`;
+            } else if (outfit === 'party' && (digit === '3' || options.applyToAll)) {
+                outfitHTML = `<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-sm sm:text-base drop-shadow pointer-events-none">🥳</span>`;
+            } else if (outfit === 'bowtie') {
+                outfitHTML = `<span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-xs sm:text-sm drop-shadow pointer-events-none">🎀</span>`;
+            } else if (outfit === 'mix') {
+                if (digit === '1') outfitHTML = `<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-sm drop-shadow pointer-events-none">👑</span>`;
+                if (digit === '2') outfitHTML = `<span class="absolute -top-3 left-1/2 -translate-x-1/2 text-sm drop-shadow pointer-events-none">🕶️</span>`;
+                if (digit === '3') outfitHTML = `<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-sm drop-shadow pointer-events-none">🥳</span>`;
+                if (digit === '4') outfitHTML = `<span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-xs drop-shadow pointer-events-none">🎀</span>`;
+            }
+
+            return `
+                <span class="digit-tile ${sizeClasses} ${colorClass} ${matClass} ${grouped ? 'mx-0.5' : ''}">
+                    ${outfitHTML}
+                    <span>${digit}</span>
+                </span>
+            `;
+        }
+
+        /**
+         * Renders an entire sequence row strictly LTR.
+         * If `showGroups` is true, wraps consecutive identical digits in soft visual brackets.
+         */
+        function renderSequenceRow(seq, options = {}) {
+            const {
+                size = 'md',
+                material = 'classic',
+                outfit = 'none',
+                showGroups = false,
+                animate = false
+            } = options;
+
+            if (!showGroups) {
+                const tiles = seq.split('').map(d => renderDigitTile(d, { size, material, outfit })).join('');
+                return `<div class="ltr-zone inline-flex flex-wrap items-center justify-center gap-1.5 ${animate ? 'animate-pop' : ''}">${tiles}</div>`;
+            } else {
+                const groups = groupConsecutiveDigits(seq);
+                const groupHTML = groups.map(grp => {
+                    const innerTiles = grp.split('').map(d => renderDigitTile(d, { size, material, outfit, grouped: true })).join('');
+                    return `
+                        <div class="inline-flex items-center px-2 py-1 rounded-2xl bg-purple-100/70 border-2 border-dashed border-purple-300 mx-1">
+                            ${innerTiles}
+                        </div>
+                    `;
+                }).join('');
+                return `<div class="ltr-zone inline-flex flex-wrap items-center justify-center gap-1 ${animate ? 'animate-pop' : ''}">${groupHTML}</div>`;
+            }
+        }
+
+        /* ==========================================================================
+           4. NAVIGATION & UI FEEDBACK (TOASTS & MODALS)
+           ========================================================================== */
+
+        let currentView = 'welcome';
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+                error: 'bg-rose-50 border-rose-300 text-rose-900',
+                info: 'bg-purple-50 border-purple-300 text-purple-900',
+                warning: 'bg-amber-50 border-amber-300 text-amber-900'
+            }[type] || 'bg-white border-slate-200 text-slate-800';
+
+            const icon = {
+                success: '✨',
+                error: '💭',
+                info: '💡',
+                warning: '🛡️'
+            }[type] || '✨';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border-2 shadow-lg font-bold text-sm animate-pop ${styles}`;
+            toast.innerHTML = `<span class="text-lg">${icon}</span><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3000);
+        }
+
+        function openModal(htmlContent) {
+            const overlay = document.getElementById('modal-overlay');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = htmlContent;
+            overlay.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function updateNavbar() {
+            const navbar = document.getElementById('top-navbar');
+            if (currentView === 'welcome') {
+                navbar.classList.add('hidden');
+                return;
+            }
+            navbar.classList.remove('hidden');
+
+            document.getElementById('nav-points').textContent = state.points;
+            document.getElementById('nav-hints').textContent = state.extraHints;
+
+            const shieldsPill = document.getElementById('nav-shields-pill');
+            if (state.errorShields > 0) {
+                shieldsPill.classList.remove('hidden');
+                document.getElementById('nav-shields').textContent = state.errorShields;
+            } else {
+                shieldsPill.classList.add('hidden');
+            }
+
+            // Show back to hub button only if Pack 1 is completed and we're not already on hub
+            const backBtn = document.getElementById('nav-back-hub-btn');
+            if (state.pack1Completed && currentView !== 'hub') {
+                backBtn.classList.remove('hidden');
+            } else {
+                backBtn.classList.add('hidden');
+            }
+
+            // Badge on Shop if player can afford >= 20 points
+            const shopBadge = document.getElementById('shop-affordable-badge');
+            if (state.points >= 20) {
+                shopBadge.classList.remove('hidden');
+            } else {
+                shopBadge.classList.add('hidden');
+            }
+        }
+
+        function navigateTo(view) {
+            currentView = view;
+            updateNavbar();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (view === 'welcome') renderWelcomeView();
+            else if (view === 'pack1') renderPack1View();
+            else if (view === 'hub') renderHubView();
+            else if (view === 'missing') renderMissingLinkView();
+            else if (view === 'sandbox') renderSandboxView();
+            else if (view === 'impostor') renderImpostorView();
+            else if (view === 'studio') renderStudioView();
+            else if (view === 'shop') renderShopView();
+        }
+
+        function requestResetProgress() {
+            openModal(`
+                <div class="text-center">
+                    <div class="text-4xl mb-3">🔄</div>
+                    <h3 class="font-display font-extrabold text-xl text-slate-800 mb-2">לאפס את כל ההתקדמות?</h3>
+                    <p class="text-slate-600 text-sm mb-6">פעולה זו תאפס את הנקודות, הרמזים, הפריטים שרכשת בחנות ותחזיר אותך לחבילת הלימוד.</p>
+                    <div class="flex items-center justify-center gap-3">
+                        <button onclick="confirmResetProgress()" class="btn-tactile bg-rose-200 hover:bg-rose-300 text-rose-900 font-bold px-5 py-2.5 rounded-2xl border-2 border-rose-300 shadow-tactile-sm">כן, אפס הכל</button>
+                        <button onclick="closeModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-2xl border-2 border-slate-200 shadow-tactile-sm">ביטול</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmResetProgress() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveState();
+            closeModal();
+            showToast('ההתקדמות אופסה בהצלחה!', 'info');
+            navigateTo('welcome');
+        }
+
+        /* ==========================================================================
+           5. WELCOME / LANDING SCREEN
+           ========================================================================== */
+
+        function renderWelcomeView() {
+            const container = document.getElementById('app-container');
+            const isReturning = state.pack1Completed;
+
+            container.innerHTML = `
+                <div class="relative min-h-[78vh] flex flex-col items-center justify-center text-center px-2 py-8">
+                    <!-- Decorative Floating Pastel Tiles -->
+                    <div class="hidden sm:flex absolute top-6 right-10 animate-float opacity-85 pointer-events-none" style="animation-delay: 0s;">
+                        ${renderDigitTile('2', { size: 'lg' })}
+                    </div>
+                    <div class="hidden sm:flex absolute top-14 left-12 animate-float opacity-85 pointer-events-none" style="animation-delay: 1.2s;">
+                        ${renderSequenceRow('12', { size: 'md' })}
+                    </div>
+                    <div class="hidden sm:flex absolute bottom-12 right-14 animate-float opacity-85 pointer-events-none" style="animation-delay: 2.1s;">
+                        ${renderSequenceRow('1112', { size: 'sm' })}
+                    </div>
+                    <div class="hidden sm:flex absolute bottom-16 left-10 animate-float opacity-85 pointer-events-none" style="animation-delay: 0.7s;">
+                        ${renderDigitTile('3', { size: 'lg' })}
+                    </div>
+
+                    <!-- Central Hero Card -->
+                    <div class="bg-white/90 backdrop-blur-md border-2 border-purple-200/80 rounded-[2.25rem] p-8 sm:p-12 max-w-xl w-full shadow-soft animate-pop">
+                        <div class="inline-flex items-center gap-2 bg-pastelLavender text-purple-800 font-bold text-xs px-4 py-1.5 rounded-full border border-purple-200 mb-5">
+                            <span>🧩</span>
+                            <span>משחק חשיבה, דפוסים ויצירה</span>
+                        </div>
+
+                        <h1 class="font-display font-extrabold text-4xl sm:text-5xl text-slate-800 mb-4 tracking-tight">
+                            מגדל הספרות
+                        </h1>
+
+                        <!-- Teaser Preview Tower -->
+                        <div class="my-6 py-4 px-5 bg-cream rounded-3xl border-2 border-dashed border-purple-200 flex flex-col items-center gap-2.5">
+                            ${renderSequenceRow('2', { size: 'sm' })}
+                            ${renderSequenceRow('12', { size: 'sm' })}
+                            ${renderSequenceRow('1112', { size: 'sm' })}
+                            <div class="ltr-zone inline-flex items-center justify-center w-10 h-9 rounded-xl bg-purple-100 border-2 border-purple-300 font-mono font-extrabold text-purple-700 text-lg animate-pulse">?</div>
+                        </div>
+
+                        <p class="text-slate-600 text-base sm:text-lg leading-relaxed mb-8 max-w-md mx-auto">
+                            כל שורה נולדת מתוך השורה שמעליה. 
+                            <span class="font-bold text-purple-800">האם תצליחו לפענח את החוקיות הנסתרת</span>, לבנות מגדלים ולעצב פסלים מספרות?
+                        </p>
+
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <button onclick="handleStartButton()" class="btn-tactile w-full sm:w-auto bg-gradient-to-l from-purple-300 via-pink-200 to-amber-200 hover:from-purple-400 hover:to-pink-300 text-slate-900 font-display font-extrabold text-lg px-8 py-4 rounded-2xl border-2 border-purple-300 shadow-tactile-lg flex items-center justify-center gap-2">
+                                <span>🚀</span>
+                                <span>${isReturning ? 'המשך ללובי המשחקים' : 'התחל לשחק'}</span>
+                            </button>
+                        </div>
+
+                        ${isReturning ? `
+                            <div class="mt-4">
+                                <button onclick="startPack1(true)" class="text-xs font-bold text-purple-600 hover:text-purple-800 underline">
+                                    שחק שוב בחבילת הלימוד (חבילה 1)
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleStartButton() {
+            if (state.pack1Completed) {
+                navigateTo('hub');
+            } else {
+                startPack1(false);
+            }
+        }
+
+        /* ==========================================================================
+           6. PACK 1: LEARNING PACK (חבילת הלימוד - 3 רצפים)
+           ========================================================================== */
+
+        const PACK1_TOWERS = [
+            {
+                id: 1,
+                title: 'רצף 1: המגדל הקלאסי',
+                subtitle: 'התבוננו איך המספר 2 משתנה משורה לשורה. נסו לנחש את השורה הבאה או חשפו אותה!',
+                rows: ['2', '12', '1112', '3112', '132112'],
+                hintText: 'אל תנסו לחבר מספרים! פשוט תסתכלו על השורה האחרונה וספרו בקול רם משמאל לימין כמה פעמים מופיעה כל ספרה.'
+            },
+            {
+                id: 2,
+                title: 'רצף 2: בודקים ספרה חדשה',
+                subtitle: 'הפעם מתחילים מ-5. האם אותה חוקיות עובדת גם כאן?',
+                rows: ['5', '15', '1115', '3115', '132115'],
+                hintText: 'חלקו את השורה לקבוצות של ספרות זהות משמאל לימין. עבור כל קבוצה כתבו קודם את הכמות ואז את הספרה עצמה.'
+            },
+            {
+                id: 3,
+                title: 'רצף 3: קבוצה צפופה',
+                subtitle: 'מתחילים עם שלישיית 4. איך מתארים אותה בקיצור?',
+                rows: ['444', '34', '1314', '11131114', '31133114'],
+                hintText: 'כמה ספרות 4 יש בשורה הראשונה? שלוש! לכן כותבים 3 ואז 4 (34). המשיכו באותה שיטה!'
+            }
+        ];
+
+        // Session state for Pack 1
+        let pack1Session = {
+            towerIdx: 0,
+            visibleRowsCount: 1, // Starts with row 0 visible
+            hintActive: false,
+            hintUsedInTower: false,
+            revealedStepsInTower: 0,
+            solvedStepsInTower: 0
+        };
+
+        function startPack1(resetProgress = false) {
+            if (resetProgress) {
+                pack1Session = {
+                    towerIdx: 0,
+                    visibleRowsCount: 1,
+                    hintActive: false,
+                    hintUsedInTower: false,
+                    revealedStepsInTower: 0,
+                    solvedStepsInTower: 0
+                };
+            } else {
+                pack1Session.towerIdx = state.pack1Progress.towerIndex || 0;
+                pack1Session.visibleRowsCount = 1;
+                pack1Session.hintActive = false;
+                pack1Session.hintUsedInTower = false;
+                pack1Session.revealedStepsInTower = 0;
+                pack1Session.solvedStepsInTower = 0;
+            }
+            navigateTo('pack1');
+        }
+
+        function renderPack1View() {
+            const container = document.getElementById('app-container');
+            const tower = PACK1_TOWERS[pack1Session.towerIdx];
+            const visibleRows = tower.rows.slice(0, pack1Session.visibleRowsCount);
+            const currentTopRow = visibleRows[visibleRows.length - 1];
+            const isTowerComplete = pack1Session.visibleRowsCount >= tower.rows.length;
+
+            // Progress pills
+            const progressDots = PACK1_TOWERS.map((t, idx) => {
+                if (idx < pack1Session.towerIdx) {
+                    return `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">✓ רצף ${idx + 1}</span>`;
+                } else if (idx === pack1Session.towerIdx) {
+                    return `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-purple-200 text-purple-900 border-2 border-purple-400">רצף ${idx + 1} מתוך 3</span>`;
+                } else {
+                    return `<span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-400 border border-slate-200">רצף ${idx + 1}</span>`;
+                }
+            }).join('');
+
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto">
+                    <!-- Pack Header -->
+                    <div class="bg-white/90 rounded-3xl border-2 border-purple-200 p-5 sm:p-6 shadow-soft mb-6 text-center">
+                        <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+                            ${progressDots}
+                        </div>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-800 mb-1">${tower.title}</h2>
+                        <p class="text-slate-600 text-sm sm:text-base">${tower.subtitle}</p>
+                    </div>
+
+                    <!-- Tower Display Area -->
+                    <div class="bg-white/95 rounded-3xl border-2 border-purple-100 p-6 sm:p-8 shadow-soft mb-6">
+                        <div class="flex flex-col items-center gap-3.5" id="pack1-tower-rows">
+                            ${visibleRows.map((rowStr, idx) => {
+                                const isLast = idx === visibleRows.length - 1 && !isTowerComplete;
+                                return `
+                                    <div class="flex items-center gap-3 w-full justify-center">
+                                        <span class="text-xs font-bold text-slate-400 w-12 text-left">קומה ${idx + 1}</span>
+                                        <div class="p-1.5 rounded-2xl ${isLast ? 'bg-purple-50/90 ring-2 ring-purple-300' : ''}">
+                                            ${renderSequenceRow(rowStr, {
+                                                size: 'md',
+                                                showGroups: isLast && pack1Session.hintActive,
+                                                animate: idx === visibleRows.length - 1
+                                            })}
+                                        </div>
+                                        <span class="w-12"></span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- Active Hint Box if triggered -->
+                        ${pack1Session.hintActive && !isTowerComplete ? `
+                            <div class="mt-6 p-4 rounded-2xl bg-pastelLemon border-2 border-amber-300 text-amber-950 text-sm flex items-start gap-3 animate-pop">
+                                <span class="text-xl">💡</span>
+                                <div>
+                                    <div class="font-bold mb-0.5">רמז לשורה הנוכחית (<span class="ltr-zone font-mono">${currentTopRow}</span>):</div>
+                                    <p>${tower.hintText}</p>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Input or Tower Completion Controls -->
+                        ${!isTowerComplete ? `
+                            <div class="mt-8 pt-6 border-t-2 border-dashed border-purple-100 flex flex-col items-center">
+                                <label for="pack1-input" class="text-sm font-bold text-slate-700 mb-2">
+                                    מהי השורה הבאה במגדל? (הקלידו משמאל לימין)
+                                </label>
+                                <div class="flex flex-col sm:flex-row items-center gap-3 w-full max-w-md">
+                                    <input 
+                                        type="text" 
+                                        inputmode="numeric"
+                                        id="pack1-input" 
+                                        dir="ltr"
+                                        autocomplete="off"
+                                        placeholder="הקלד מספר..."
+                                        onkeydown="if(event.key==='Enter') checkPack1Answer()"
+                                        class="ltr-zone w-full text-center font-mono font-extrabold text-2xl tracking-widest px-4 py-3 rounded-2xl bg-cream border-2 border-purple-300 focus:border-purple-500 focus:ring-4 focus:ring-purple-200/50 outline-none text-slate-800 shadow-inner"
+                                    />
+                                    <button onclick="checkPack1Answer()" class="btn-tactile w-full sm:w-auto whitespace-nowrap bg-emerald-200 hover:bg-emerald-300 text-emerald-950 font-display font-extrabold text-base px-6 py-3.5 rounded-2xl border-2 border-emerald-300 shadow-tactile-sm">
+                                        בדוק ✓
+                                    </button>
+                                </div>
+
+                                <!-- Helper Tools: Reveal Next Row & One-time Hint -->
+                                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                                    <button onclick="revealPack1NextRow()" class="btn-tactile flex items-center gap-2 bg-pastelSky hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl border-2 border-sky-300 shadow-tactile-sm">
+                                        <span>👀</span>
+                                        <span>חשוף שורה הבאה</span>
+                                    </button>
+
+                                    <button 
+                                        onclick="usePack1Hint()" 
+                                        ${pack1Session.hintUsedInTower ? 'disabled' : ''}
+                                        class="btn-tactile flex items-center gap-2 ${pack1Session.hintUsedInTower ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-pastelLemon hover:bg-amber-200 text-amber-900 border-amber-300 shadow-tactile-sm'} font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl border-2">
+                                        <span>💡</span>
+                                        <span>רמז (${pack1Session.hintUsedInTower ? '0/1' : '1/1'})</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <!-- Completed Tower Celebration -->
+                            <div class="mt-8 pt-6 border-t-2 border-emerald-100 text-center animate-pop">
+                                <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-900 font-extrabold px-4 py-1.5 rounded-full text-sm mb-3">
+                                    <span>🎉</span>
+                                    <span>כל הכבוד! הרצף הושלם בהצלחה!</span>
+                                </div>
+                                <p class="text-slate-600 text-sm mb-5">
+                                    הסתכלו על המגדל שבניתם מלמעלה למטה — רואים איך כל קומה מתארת את הקומה שמעליה?
+                                </p>
+                                <button onclick="advancePack1Tower()" class="btn-tactile bg-gradient-to-l from-purple-300 to-pink-200 hover:from-purple-400 hover:to-pink-300 text-purple-950 font-display font-extrabold text-base px-8 py-3.5 rounded-2xl border-2 border-purple-300 shadow-tactile">
+                                    ${pack1Session.towerIdx < PACK1_TOWERS.length - 1 ? 'המשך לרצף הבא ⬅️' : 'סיים את חבילת הלימוד ✨'}
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            const inputEl = document.getElementById('pack1-input');
+            if (inputEl) inputEl.focus();
+        }
+
+        function checkPack1Answer() {
+            const inputEl = document.getElementById('pack1-input');
+            if (!inputEl) return;
+            const userVal = cleanDigitInput(inputEl.value);
+            if (!userVal) {
+                showToast('הקלידו מספר כדי לבדוק!', 'info');
+                return;
+            }
+
+            const tower = PACK1_TOWERS[pack1Session.towerIdx];
+            const expected = tower.rows[pack1Session.visibleRowsCount];
+
+            if (userVal === expected) {
+                pack1Session.visibleRowsCount++;
+                pack1Session.solvedStepsInTower++;
+                pack1Session.hintActive = false;
+                addPoints(5, 'שורה נכונה!');
+                renderPack1View();
+            } else {
+                inputEl.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
+                setTimeout(() => {
+                    inputEl.classList.remove('animate-shake', 'border-rose-400', 'bg-rose-50');
+                }, 450);
+
+                // Helpful contextual feedback for common mistakes
+                const currentTop = tower.rows[pack1Session.visibleRowsCount - 1];
+                if (currentTop === '12' && userVal === '22') {
+                    showToast('לא מוסיפים 10! סופרים כמה פעמים מופיעה כל ספרה (פעם אחת 1, פעם אחת 2)', 'error');
+                } else {
+                    showToast('עוד לא... אפשר ללחוץ על "חשוף שורה הבאה" או להשתמש ברמז!', 'error');
+                }
+            }
+        }
+
+        function revealPack1NextRow() {
+            const tower = PACK1_TOWERS[pack1Session.towerIdx];
+            if (pack1Session.visibleRowsCount < tower.rows.length) {
+                pack1Session.visibleRowsCount++;
+                pack1Session.revealedStepsInTower++;
+                pack1Session.hintActive = false;
+                showToast('נחשפה השורה הבאה! התבוננו בדפוס שנוצר.', 'info');
+                renderPack1View();
+            }
+        }
+
+        function usePack1Hint() {
+            if (pack1Session.hintUsedInTower) return;
+            pack1Session.hintUsedInTower = true;
+            pack1Session.hintActive = true;
+            showToast('הרמז הופעל! הספרות הזהות חולקו לקבוצות.', 'info');
+            renderPack1View();
+        }
+
+        function advancePack1Tower() {
+            // Bonus points if they solved steps on their own without revealing everything
+            if (pack1Session.revealedStepsInTower === 0) {
+                addPoints(15, 'בונוס פתרון עצמאי מלא!');
+            }
+
+            if (pack1Session.towerIdx < PACK1_TOWERS.length - 1) {
+                pack1Session.towerIdx++;
+                pack1Session.visibleRowsCount = 1;
+                pack1Session.hintActive = false;
+                pack1Session.hintUsedInTower = false;
+                pack1Session.revealedStepsInTower = 0;
+                pack1Session.solvedStepsInTower = 0;
+                state.pack1Progress.towerIndex = pack1Session.towerIdx;
+                saveState();
+                renderPack1View();
+            } else {
+                // Finished Pack 1!
+                const firstTime = !state.pack1Completed;
+                state.pack1Completed = true;
+                state.pack1Progress.towerIndex = 0;
+                if (firstTime) {
+                    state.points += 25;
+                }
+                saveState();
+                showPack1SummaryModal(firstTime);
+            }
+        }
+
+        function showPack1SummaryModal(firstTime) {
+            openModal(`
+                <div class="text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-purple-200 to-pink-200 border-2 border-purple-300 flex items-center justify-center text-3xl shadow-tactile-sm">
+                        🎓
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-800 mb-2">
+                        פיצחתם את חבילת הלימוד!
+                    </h2>
+                    ${firstTime ? `
+                        <div class="inline-block bg-amber-100 text-amber-900 font-bold text-xs px-3 py-1 rounded-full border border-amber-300 mb-4">
+                            ⭐ קיבלתם +25 נקודות בונוס סיום!
+                        </div>
+                    ` : ''}
+
+                    <div class="bg-cream rounded-2xl border-2 border-purple-200 p-4 sm:p-5 text-right my-4">
+                        <h3 class="font-display font-bold text-purple-900 text-base mb-2">📜 ההסבר הרשמי לחוקיות:</h3>
+                        <p class="text-slate-700 text-sm leading-relaxed mb-4">
+                            הסדרה נקראת <strong>"הסתכל ואמור" (Look-and-Say)</strong>. כדי ליצור את השורה הבאה, פשוט <strong>קוראים בקול רם משמאל לימין</strong> כמה פעמים מופיעה כל ספרה ברצף:
+                        </p>
+
+                        <!-- Visual Breakdown Example -->
+                        <div class="bg-white rounded-2xl border border-purple-100 p-3.5 flex flex-col items-center gap-2">
+                            <div class="text-xs font-bold text-slate-400">דוגמה ויזואלית:</div>
+                            ${renderSequenceRow('1112', { size: 'sm', showGroups: true })}
+                            <div class="text-xs text-slate-600 font-medium text-center">
+                                רואים <span class="font-bold text-sky-700">3 פעמים 1</span> (<span class="ltr-zone font-mono font-bold">31</span>) ואז <span class="font-bold text-orange-700">פעם אחת 2</span> (<span class="ltr-zone font-mono font-bold">12</span>)
+                            </div>
+                            <div class="text-purple-400 font-bold">⬇️</div>
+                            ${renderSequenceRow('3112', { size: 'sm' })}
+                        </div>
+                    </div>
+
+                    <button onclick="closeModal(); navigateTo('hub');" class="btn-tactile w-full bg-gradient-to-l from-purple-300 via-pink-200 to-emerald-200 text-slate-900 font-display font-extrabold text-base py-3.5 rounded-2xl border-2 border-purple-300 shadow-tactile">
+                        מעולה! בואו נמשיך לתפריט המשחקים 🚀
+                    </button>
+                </div>
+            `);
+        }
+
+        /* ==========================================================================
+           7. MAIN HUB (הלובי הראשי - 4 מצבי משחק)
+           ========================================================================== */
+
+        function renderHubView() {
+            const container = document.getElementById('app-container');
+
+            container.innerHTML = `
+                <div class="animate-pop">
+                    <div class="text-center max-w-2xl mx-auto mb-8">
+                        <span class="inline-block bg-pastelMint text-emerald-900 font-bold text-xs px-3.5 py-1 rounded-full border border-emerald-200 mb-2">
+                            ✨ בחרו מצב משחק
+                        </span>
+                        <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-800 mb-2">
+                            הלובי הראשי
+                        </h1>
+                        <p class="text-slate-600 text-sm sm:text-base">
+                            צברו נקודות בכל אחד מארבעת המצבים והיכנסו לחנות הפרסים כדי לפתוח חומרים ובגדים מיוחדים לספרות!
+                        </p>
+                    </div>
+
+                    <!-- 4 Game Mode Cards Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                        <!-- Mode 1: Missing Link -->
+                        <div onclick="navigateTo('missing')" class="cursor-pointer group bg-white/95 hover:bg-pastelSky/40 rounded-3xl border-2 border-sky-200 p-6 shadow-soft hover:shadow-tactile transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-pastelSky border-2 border-sky-300 flex items-center justify-center text-2xl shadow-tactile-sm group-hover:scale-110 transition-transform">
+                                        🧩
+                                    </div>
+                                    <span class="text-xs font-extrabold bg-sky-100 text-sky-800 px-3 py-1 rounded-full border border-sky-200">
+                                        +15 נק׳ לשלב
+                                    </span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-xl text-slate-800 mb-1.5">החוליה החסרה</h3>
+                                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                                    מגדל בנוי כמעט לגמרי, אבל חסרה בו שורה באמצע! השלימו אותה כך שתתחבר גם למעלה וגם למטה.
+                                </p>
+                            </div>
+                            <div class="flex items-center justify-between pt-3 border-t border-sky-100">
+                                <div class="ltr-zone flex items-center gap-1 text-xs font-mono font-bold text-sky-700">
+                                    <span>13</span> → <span class="px-1.5 py-0.5 bg-sky-200 rounded">?</span> → <span>3113</span>
+                                </div>
+                                <span class="font-bold text-sm text-sky-700 group-hover:-translate-x-1 transition-transform">שחק ⬅️</span>
+                            </div>
+                        </div>
+
+                        <!-- Mode 2: Sandbox -->
+                        <div onclick="navigateTo('sandbox')" class="cursor-pointer group bg-white/95 hover:bg-pastelMint/40 rounded-3xl border-2 border-emerald-200 p-6 shadow-soft hover:shadow-tactile transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-pastelMint border-2 border-emerald-300 flex items-center justify-center text-2xl shadow-tactile-sm group-hover:scale-110 transition-transform">
+                                        🏗️
+                                    </div>
+                                    <span class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
+                                        +25 נק׳ להישג
+                                    </span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-xl text-slate-800 mb-1.5">ארגז חול חופשי</h3>
+                                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                                    בחרו בעצמכם כל מספר התחלה (כמו תאריך לידה או מספר מזל) ובנו סדרה כמה קומות שתרצו! כולל הישגים סודיים.
+                                </p>
+                            </div>
+                            <div class="flex items-center justify-between pt-3 border-t border-emerald-100">
+                                <span class="text-xs font-bold text-emerald-700">
+                                    הישגים: ${Object.values(state.sandboxAchievements).filter(Boolean).length}/4 הושלמו
+                                </span>
+                                <span class="font-bold text-sm text-emerald-700 group-hover:-translate-x-1 transition-transform">בנה ⬅️</span>
+                            </div>
+                        </div>
+
+                        <!-- Mode 3: The Impostor -->
+                        <div onclick="navigateTo('impostor')" class="cursor-pointer group bg-white/95 hover:bg-pastelPeach/40 rounded-3xl border-2 border-orange-200 p-6 shadow-soft hover:shadow-tactile transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-pastelPeach border-2 border-orange-300 flex items-center justify-center text-2xl shadow-tactile-sm group-hover:scale-110 transition-transform">
+                                        🕵️
+                                    </div>
+                                    <span class="text-xs font-extrabold bg-orange-100 text-orange-800 px-3 py-1 rounded-full border border-orange-200">
+                                        +10 נק׳ + בונוס רצף
+                                    </span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-xl text-slate-800 mb-1.5">המתחזה</h3>
+                                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                                    שתי שורות התחלה ושלוש אפשרויות מבלבלות להמשך. זהו את ההמשך האמיתי לפני שתיפלו למלכודת!
+                                </p>
+                            </div>
+                            <div class="flex items-center justify-between pt-3 border-t border-orange-100">
+                                <span class="text-xs font-bold text-orange-700">
+                                    שיא רצף אישי: ${state.bestImpostorStreak} 🔥
+                                </span>
+                                <span class="font-bold text-sm text-orange-700 group-hover:-translate-x-1 transition-transform">אתגר ⬅️</span>
+                            </div>
+                        </div>
+
+                        <!-- Mode 4: Art Studio -->
+                        <div onclick="navigateTo('studio')" class="cursor-pointer group bg-white/95 hover:bg-pastelLavender/50 rounded-3xl border-2 border-purple-200 p-6 shadow-soft hover:shadow-tactile transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-pastelLavender border-2 border-purple-300 flex items-center justify-center text-2xl shadow-tactile-sm group-hover:scale-110 transition-transform">
+                                        🎨
+                                    </div>
+                                    <span class="text-xs font-extrabold bg-purple-100 text-purple-800 px-3 py-1 rounded-full border border-purple-200">
+                                        ציון + עד 35 נק׳
+                                    </span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-xl text-slate-800 mb-1.5">סטודיו לאמנות</h3>
+                                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                                    פסלו וציירו מגדלי מספרים עם חומרים מיוחדים, צורות ובגדים לספרות, וקבלו ציון על סדר, יופי ומקוריות!
+                                </p>
+                            </div>
+                            <div class="flex items-center justify-between pt-3 border-t border-purple-100">
+                                <span class="text-xs font-bold text-purple-700">
+                                    יצירות בגלריה: ${state.artGallery.length} 🖼️
+                                </span>
+                                <span class="font-bold text-sm text-purple-700 group-hover:-translate-x-1 transition-transform">צור ⬅️</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ==========================================================================
+           8. MODE 1: MISSING LINK (החוליה החסרה - להכניס לאמצע)
+           ========================================================================== */
+
+        const MISSING_SEEDS = ['3', '14', '6', '21', '7', '33', '8', '121', '9', '55', '23'];
+        let missingSession = {
+            tower: [],
+            missingIndex: 2,
+            hintUsed: false,
+            solvedCount: 0
+        };
+
+        function initMissingPuzzle() {
+            const seed = MISSING_SEEDS[Math.floor(Math.random() * MISSING_SEEDS.length)];
+            const fullTower = generateTower(seed, 5);
+            // Missing row is index 2 (middle of 0..4)
+            missingSession.tower = fullTower;
+            missingSession.missingIndex = 2;
+            missingSession.hintUsed = false;
+        }
+
+        function renderMissingLinkView() {
+            if (missingSession.tower.length === 0) initMissingPuzzle();
+            const container = document.getElementById('app-container');
+            const { tower, missingIndex, hintUsed } = missingSession;
+            const rowAbove = tower[missingIndex - 1];
+
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto animate-pop">
+                    <div class="bg-white/95 rounded-3xl border-2 border-sky-200 p-6 sm:p-8 shadow-soft">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="bg-pastelSky text-sky-900 font-bold text-xs px-3.5 py-1 rounded-full border border-sky-200">
+                                🧩 החוליה החסרה
+                            </span>
+                            <span class="text-xs font-bold text-slate-500">נפתרו בסבב זה: ${missingSession.solvedCount}</span>
+                        </div>
+
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800 mb-1">השלימו את השורה החסרה באמצע</h2>
+                        <p class="text-slate-600 text-sm mb-6">השורה החסרה חייבת להמשיך את קומה ${missingIndex} וליצור את קומה ${missingIndex + 2}.</p>
+
+                        <!-- Tower with Missing Middle Slot -->
+                        <div class="flex flex-col items-center gap-3 my-6 py-5 px-3 bg-cream rounded-3xl border-2 border-sky-100">
+                            ${tower.map((rowStr, idx) => {
+                                if (idx === missingIndex) {
+                                    return `
+                                        <div class="flex items-center gap-3 w-full justify-center">
+                                            <span class="text-xs font-bold text-sky-600 w-12 text-left">קומה ${idx + 1}</span>
+                                            <div class="ltr-zone px-6 py-2.5 rounded-2xl bg-sky-100/90 border-2 border-dashed border-sky-400 font-mono font-extrabold text-sky-800 text-xl animate-pulse">
+                                                ? ? ?
+                                            </div>
+                                            <span class="w-12"></span>
+                                        </div>
+                                    `;
+                                }
+                                const isAbove = idx === missingIndex - 1;
+                                return `
+                                    <div class="flex items-center gap-3 w-full justify-center">
+                                        <span class="text-xs font-bold text-slate-400 w-12 text-left">קומה ${idx + 1}</span>
+                                        <div class="p-1 rounded-2xl ${isAbove && hintUsed ? 'bg-amber-50 ring-2 ring-amber-300' : ''}">
+                                            ${renderSequenceRow(rowStr, {
+                                                size: 'md',
+                                                showGroups: isAbove && hintUsed
+                                            })}
+                                        </div>
+                                        <span class="w-12"></span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        ${hintUsed ? `
+                            <div class="mb-5 p-3.5 rounded-2xl bg-pastelLemon border-2 border-amber-300 text-amber-950 text-sm flex items-center gap-2.5 animate-pop">
+                                <span class="text-lg">💡</span>
+                                <span>הסתכלו על קומה ${missingIndex} המחולקת לקבוצות למעלה — ספרו כמה ספרות יש בכל קבוצה!</span>
+                            </div>
+                        ` : ''}
+
+                        <!-- Input Controls -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+                            <input 
+                                type="text" 
+                                inputmode="numeric"
+                                id="missing-input"
+                                dir="ltr"
+                                autocomplete="off"
+                                placeholder="השורה החסרה..."
+                                onkeydown="if(event.key==='Enter') checkMissingAnswer()"
+                                class="ltr-zone w-full text-center font-mono font-extrabold text-2xl tracking-widest px-4 py-3 rounded-2xl bg-cream border-2 border-sky-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-200/50 outline-none text-slate-800"
+                            />
+                            <button onclick="checkMissingAnswer()" class="btn-tactile w-full sm:w-auto whitespace-nowrap bg-sky-200 hover:bg-sky-300 text-sky-950 font-display font-extrabold px-6 py-3.5 rounded-2xl border-2 border-sky-300 shadow-tactile-sm">
+                                בדוק ✓
+                            </button>
+                        </div>
+
+                        <!-- Hint & Skip Actions -->
+                        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                            <button onclick="useMissingHint()" ${hintUsed ? 'disabled' : ''} class="btn-tactile flex items-center gap-1.5 ${hintUsed ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-pastelLemon hover:bg-amber-200 text-amber-900 border-amber-300 shadow-tactile-sm'} font-bold text-xs px-4 py-2 rounded-2xl border-2">
+                                <span>💡</span>
+                                <span>${hintUsed ? 'רמז פעיל' : 'רמז חינם (1/1)'}</span>
+                            </button>
+                            <button onclick="initMissingPuzzle(); renderMissingLinkView();" class="btn-tactile flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2 rounded-2xl border-2 border-slate-200 shadow-tactile-sm">
+                                <span>🔀</span>
+                                <span>מגדל חדש</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const inp = document.getElementById('missing-input');
+            if (inp) inp.focus();
+        }
+
+        function useMissingHint() {
+            if (missingSession.hintUsed) return;
+            missingSession.hintUsed = true;
+            renderMissingLinkView();
+        }
+
+        function checkMissingAnswer() {
+            const inp = document.getElementById('missing-input');
+            if (!inp) return;
+            const val = cleanDigitInput(inp.value);
+            if (!val) return;
+
+            const expected = missingSession.tower[missingSession.missingIndex];
+            if (val === expected) {
+                missingSession.solvedCount++;
+                addPoints(15, 'השלמת את החוליה החסרה!');
+                initMissingPuzzle();
+                renderMissingLinkView();
+            } else {
+                inp.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
+                setTimeout(() => inp.classList.remove('animate-shake', 'border-rose-400', 'bg-rose-50'), 450);
+                showToast('לא מדויק — בדקו שזה מתאים גם לקומה שמעל וגם לזו שמתחת!', 'error');
+            }
+        }
+
+        /* ==========================================================================
+           9. MODE 2: SANDBOX (ארגז חול חופשי + הישגים)
+           ========================================================================== */
+
+        let sandboxSession = {
+            seed: '77',
+            rows: ['77']
+        };
+
+        function renderSandboxView() {
+            const container = document.getElementById('app-container');
+            const ach = state.sandboxAchievements;
+
+            const achievementList = [
+                { key: 'height7', title: 'גורד שחקים', desc: 'בנו מגדל בגובה 7 קומות לפחות', done: ach.height7 },
+                { key: 'eternal22', title: 'המספר הנצחי (ביצת פסחא!)', desc: 'התחילו מ-22 וגלו שהוא לא משתנה לעולם', done: ach.eternal22 },
+                { key: 'hasDigit4', title: 'צייד הרביעיות', desc: 'צרו שורה שמופיעה בה הספרה 4', done: ach.hasDigit4 },
+                { key: 'seed4Digits', title: 'התחלה מורכבת', desc: 'התחילו סדרה ממספר בן 4 ספרות', done: ach.seed4Digits }
+            ];
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pop">
+                    <!-- Main Sandbox Tower Area (2 cols) -->
+                    <div class="lg:col-span-2 bg-white/95 rounded-3xl border-2 border-emerald-200 p-6 sm:p-8 shadow-soft">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <span class="bg-pastelMint text-emerald-900 font-bold text-xs px-3.5 py-1 rounded-full border border-emerald-200">
+                                🏗️ ארגז חול חופשי
+                            </span>
+                            <span class="text-xs font-bold text-slate-500">גובה נוכחי: ${sandboxSession.rows.length} קומות</span>
+                        </div>
+
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800 mb-2">בנו סדרה משלכם</h2>
+                        <p class="text-slate-600 text-sm mb-5">בחרו כל מספר התחלה שתרצו, והוסיפו קומות בעצמכם או בעזרת כפתור הבנייה האוטומטית.</p>
+
+                        <!-- Custom Seed Picker -->
+                        <div class="bg-cream p-4 rounded-2xl border-2 border-emerald-100 flex flex-wrap items-center gap-3 mb-6">
+                            <label class="text-xs font-bold text-slate-700">מספר התחלה:</label>
+                            <input 
+                                type="text" 
+                                inputmode="numeric"
+                                id="sandbox-seed-input"
+                                dir="ltr"
+                                maxlength="8"
+                                value="${sandboxSession.seed}"
+                                class="ltr-zone w-32 text-center font-mono font-extrabold text-lg px-3 py-1.5 rounded-xl bg-white border-2 border-emerald-300 focus:border-emerald-500 outline-none"
+                            />
+                            <button onclick="setSandboxSeed()" class="btn-tactile bg-emerald-200 hover:bg-emerald-300 text-emerald-950 font-bold text-xs px-4 py-2 rounded-xl border-2 border-emerald-300 shadow-tactile-sm">
+                                התחל סדרה חדשה
+                            </button>
+                        </div>
+
+                        <!-- Tower Rows -->
+                        <div class="flex flex-col items-center gap-3 my-4 max-h-[380px] overflow-y-auto py-3 px-2 bg-slate-50/60 rounded-2xl border border-slate-100">
+                            ${sandboxSession.rows.map((r, idx) => `
+                                <div class="flex items-center gap-2.5 w-full justify-center">
+                                    <span class="text-xs font-bold text-slate-400 w-10 text-left">#${idx + 1}</span>
+                                    ${renderSequenceRow(r, { size: r.length > 10 ? 'sm' : 'md', animate: idx === sandboxSession.rows.length - 1 })}
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- Add Next Floor Manually or Auto -->
+                        <div class="mt-6 pt-5 border-t border-emerald-100 flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <input 
+                                type="text" 
+                                inputmode="numeric"
+                                id="sandbox-next-input"
+                                dir="ltr"
+                                placeholder="הקלד קומה הבאה..."
+                                onkeydown="if(event.key==='Enter') submitSandboxStep()"
+                                class="ltr-zone w-full sm:w-56 text-center font-mono font-extrabold text-xl px-4 py-2.5 rounded-2xl bg-cream border-2 border-emerald-300 focus:border-emerald-500 outline-none"
+                            />
+                            <button onclick="submitSandboxStep()" class="btn-tactile w-full sm:w-auto bg-emerald-200 hover:bg-emerald-300 text-emerald-950 font-display font-extrabold text-sm px-5 py-3 rounded-2xl border-2 border-emerald-300 shadow-tactile-sm">
+                                הוסף קומה (+5 נק׳)
+                            </button>
+                            <button onclick="autoStepSandbox()" class="btn-tactile w-full sm:w-auto bg-pastelSky hover:bg-sky-200 text-sky-900 font-bold text-sm px-4 py-3 rounded-2xl border-2 border-sky-300 shadow-tactile-sm">
+                                ⚡ צעד אוטומטי
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Achievements Sidebar (1 col) -->
+                    <div class="bg-white/95 rounded-3xl border-2 border-amber-200 p-6 shadow-soft h-fit">
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="text-2xl">🏆</span>
+                            <h3 class="font-display font-extrabold text-xl text-slate-800">הישגים סודיים</h3>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">כל הישג שתגלו בארגז החול מעניק <strong>+25 נקודות</strong>!</p>
+
+                        <div class="flex flex-col gap-3">
+                            ${achievementList.map(item => `
+                                <div class="p-3.5 rounded-2xl border-2 ${item.done ? 'bg-amber-50/90 border-amber-300' : 'bg-slate-50 border-slate-200 opacity-80'}">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="font-bold text-sm ${item.done ? 'text-amber-900' : 'text-slate-700'}">${item.title}</span>
+                                        <span class="text-sm">${item.done ? '✅' : '🔒'}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500">${item.desc}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function evaluateSandboxAchievements() {
+            const rows = sandboxSession.rows;
+            const seed = sandboxSession.seed;
+            let unlockedNow = false;
+
+            if (!state.sandboxAchievements.height7 && rows.length >= 7) {
+                state.sandboxAchievements.height7 = true;
+                addPoints(25, 'הישג: מגדל בגובה 7 קומות!');
+                unlockedNow = true;
+            }
+            if (!state.sandboxAchievements.eternal22 && seed === '22' && rows.length >= 2) {
+                state.sandboxAchievements.eternal22 = true;
+                addPoints(25, 'הישג: גיליתם ש-22 נשאר לנצח 22!');
+                unlockedNow = true;
+            }
+            if (!state.sandboxAchievements.hasDigit4 && rows.some(r => r.includes('4'))) {
+                state.sandboxAchievements.hasDigit4 = true;
+                addPoints(25, 'הישג: יצרתם את הספרה 4 בסדרה!');
+                unlockedNow = true;
+            }
+            if (!state.sandboxAchievements.seed4Digits && seed.length === 4 && rows.length >= 2) {
+                state.sandboxAchievements.seed4Digits = true;
+                addPoints(25, 'הישג: סדרה ממספר בן 4 ספרות!');
+                unlockedNow = true;
+            }
+            if (unlockedNow) saveState();
+        }
+
+        function setSandboxSeed() {
+            const inp = document.getElementById('sandbox-seed-input');
+            const val = cleanDigitInput(inp ? inp.value : '');
+            if (!val) {
+                showToast('הקלידו מספר התחלה חוקי!', 'info');
+                return;
+            }
+            sandboxSession.seed = val;
+            sandboxSession.rows = [val];
+            renderSandboxView();
+        }
+
+        function submitSandboxStep() {
+            const inp = document.getElementById('sandbox-next-input');
+            const val = cleanDigitInput(inp ? inp.value : '');
+            if (!val) return;
+
+            const currentTop = sandboxSession.rows[sandboxSession.rows.length - 1];
+            const expected = nextLookAndSay(currentTop);
+
+            if (val === expected) {
+                sandboxSession.rows.push(val);
+                addPoints(5, 'קומה נכונה בארגז החול!');
+                evaluateSandboxAchievements();
+                renderSandboxView();
+            } else {
+                inp.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
+                setTimeout(() => inp.classList.remove('animate-shake', 'border-rose-400', 'bg-rose-50'), 450);
+                showToast('לא מדויק! נסו שוב או לחצו על "צעד אוטומטי".', 'error');
+            }
+        }
+
+        function autoStepSandbox() {
+            const currentTop = sandboxSession.rows[sandboxSession.rows.length - 1];
+            if (currentTop.length > 45) {
+                showToast('השורה כבר ממש ארוכה! נסו להתחיל סדרה חדשה.', 'info');
+                return;
+            }
+            sandboxSession.rows.push(nextLookAndSay(currentTop));
+            evaluateSandboxAchievements();
+            renderSandboxView();
+        }
+
+        /* ==========================================================================
+           10. MODE 3: THE IMPOSTOR (המתחזה - 2 שורות התחלה + 3 אפשרויות מבלבלות)
+           ========================================================================== */
+
+        let impostorQuestion = null;
+
+        function generateImpostorQuestion() {
+            const seeds = ['2', '3', '4', '5', '6', '7', '11', '22', '33', '12', '21', '14', '23', '44', '112'];
+            const seed = seeds[Math.floor(Math.random() * seeds.length)];
+            const row1 = seed;
+            const row2 = nextLookAndSay(row1);
+            const correctRow3 = nextLookAndSay(row2);
+
+            // Generate 2 clever distractors
+            const distractors = new Set();
+
+            // Distractor A: Reversed digit/count pairs (e.g., 3112 -> 1321)
+            const groups = groupConsecutiveDigits(row2);
+            const reversedPairs = groups.map(g => g[0] + g.length.toString()).join('');
+            if (reversedPairs !== correctRow3) distractors.add(reversedPairs);
+
+            // Distractor B: Adding 10 or off-by-one digit
+            const addTen = (parseInt(row2, 10) + 10).toString();
+            if (addTen !== correctRow3) distractors.add(addTen);
+
+            // Distractor C: Total count of digits + first digit
+            const totalCount = row2.length.toString() + row2[0];
+            if (totalCount !== correctRow3) distractors.add(totalCount);
+
+            // Fallback distractor if needed
+            while (distractors.size < 2) {
+                const tweak = correctRow3.slice(0, -1) + ((parseInt(correctRow3.slice(-1), 10) + 1) % 9 + 1);
+                if (tweak !== correctRow3) distractors.add(tweak);
+            }
+
+            const options = [correctRow3, ...Array.from(distractors).slice(0, 2)];
+            // Shuffle options
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+
+            impostorQuestion = {
+                row1,
+                row2,
+                correct: correctRow3,
+                options,
+                answered: false,
+                chosen: null
+            };
+        }
+
+        function renderImpostorView() {
+            if (!impostorQuestion) generateImpostorQuestion();
+            const container = document.getElementById('app-container');
+            const q = impostorQuestion;
+
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto animate-pop">
+                    <div class="bg-white/95 rounded-3xl border-2 border-orange-200 p-6 sm:p-8 shadow-soft text-center">
+                        <!-- Top Streak Bar -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <span class="bg-pastelPeach text-orange-900 font-bold text-xs px-3.5 py-1 rounded-full border border-orange-200">
+                                🕵️ המתחזה
+                            </span>
+                            <div class="flex items-center gap-3">
+                                <span class="bg-amber-50 text-amber-900 font-extrabold text-xs px-3 py-1 rounded-full border border-amber-200">
+                                    🔥 רצף נוכחי: ${state.impostorStreak}
+                                </span>
+                                <span class="text-xs font-bold text-slate-400">שיא: ${state.bestImpostorStreak}</span>
+                            </div>
+                        </div>
+
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800 mb-1">איזו שורה ממשיכה את הסדרה?</h2>
+                        <p class="text-slate-600 text-sm mb-6">שתיים מהאפשרויות הן מלכודות מבלבלות — בחרו רק באמת!</p>
+
+                        <!-- Two Starting Rows -->
+                        <div class="bg-cream rounded-3xl border-2 border-orange-100 p-5 flex flex-col items-center gap-3 mb-7">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-400">שורה 1:</span>
+                                ${renderSequenceRow(q.row1, { size: 'md' })}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-400">שורה 2:</span>
+                                ${renderSequenceRow(q.row2, { size: 'md' })}
+                            </div>
+                            <div class="text-orange-400 font-bold text-sm mt-1">⬇️ מהי השורה השלישית? ⬇️</div>
+                        </div>
+
+                        <!-- 3 Choice Cards -->
+                        <div class="grid grid-cols-1 gap-3.5 max-w-md mx-auto">
+                            ${q.options.map((opt, idx) => {
+                                let cardStyle = 'bg-white hover:bg-orange-50/70 border-slate-200 hover:border-orange-300 shadow-tactile-sm';
+                                let badge = '';
+                                if (q.answered) {
+                                    if (opt === q.correct) {
+                                        cardStyle = 'bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200';
+                                        badge = '<span class="text-emerald-700 font-extrabold text-xs">✓ התשובה הנכונה!</span>';
+                                    } else if (opt === q.chosen) {
+                                        cardStyle = 'bg-rose-50 border-rose-400';
+                                        badge = '<span class="text-rose-700 font-extrabold text-xs">✗ מתחזה!</span>';
+                                    } else {
+                                        cardStyle = 'bg-slate-50 border-slate-200 opacity-60';
+                                    }
+                                }
+
+                                return `
+                                    <button 
+                                        onclick="chooseImpostorOption('${opt}')" 
+                                        ${q.answered ? 'disabled' : ''}
+                                        class="btn-tactile w-full p-4 rounded-2xl border-2 flex items-center justify-between transition-all ${cardStyle}">
+                                        <span class="text-xs font-bold text-slate-400">אפשרות ${['א׳', 'ב׳', 'ג׳'][idx]}</span>
+                                        <div class="mx-auto">
+                                            ${renderSequenceRow(opt, { size: 'sm' })}
+                                        </div>
+                                        <span class="w-20 text-left">${badge}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        ${q.answered ? `
+                            <div class="mt-6 animate-pop">
+                                <button onclick="generateImpostorQuestion(); renderImpostorView();" class="btn-tactile bg-gradient-to-l from-orange-200 to-amber-200 hover:from-orange-300 hover:to-amber-300 text-orange-950 font-display font-extrabold px-8 py-3 rounded-2xl border-2 border-orange-300 shadow-tactile">
+                                    לשאלה הבאה ⬅️
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function chooseImpostorOption(selected) {
+            if (impostorQuestion.answered) return;
+            impostorQuestion.answered = true;
+            impostorQuestion.chosen = selected;
+
+            if (selected === impostorQuestion.correct) {
+                state.impostorStreak++;
+                if (state.impostorStreak > state.bestImpostorStreak) {
+                    state.bestImpostorStreak = state.impostorStreak;
+                }
+                let pts = 10;
+                let msg = 'זיהוי מדויק!';
+                if (state.impostorStreak % 3 === 0) {
+                    pts += 15;
+                    msg = `רצף של ${state.impostorStreak}! בונוס +15 נקודות! 🔥`;
+                }
+                addPoints(pts, msg);
+            } else {
+                if (state.errorShields > 0 && state.impostorStreak > 0) {
+                    state.errorShields--;
+                    showToast('מגן טעות הופעל! הרצף שלך נשמר! 🛡️', 'warning');
+                } else {
+                    state.impostorStreak = 0;
+                    showToast('אופס, נפלת במלכודת המתחזה! הרצף התאפס.', 'error');
+                }
+            }
+
+            saveState();
+            renderImpostorView();
+        }
+
+        /* ==========================================================================
+           11. MODE 4: ART STUDIO (סטודיו לאמנות - פסל/ציור מספרים + ניקוד)
+           ========================================================================== */
+
+        let studioSession = {
+            seed: '2',
+            floors: [
+                { seq: '2', valid: true }
+            ],
+            material: 'classic', // classic | wood | marble | gold | neon
+            layout: 'pyramid',   // pyramid | left | right | wave | diamond
+            outfit: 'none'       // none | crown | sunglasses | party | bowtie | mix
+        };
+
+        function renderStudioView() {
+            const container = document.getElementById('app-container');
+            const u = state.unlockedItems;
+
+            const materials = [
+                { id: 'classic', label: 'פסטל קלאסי', unlocked: true },
+                { id: 'wood', label: 'עץ טבעי', unlocked: u.mat_wood },
+                { id: 'marble', label: 'שיש לבן', unlocked: u.mat_marble },
+                { id: 'gold', label: 'זהב מלכותי', unlocked: u.mat_gold },
+                { id: 'neon', label: 'ניאון זוהר', unlocked: u.mat_neon }
+            ];
+
+            const layouts = [
+                { id: 'pyramid', label: 'פירמידה ממורכזת', unlocked: true },
+                { id: 'left', label: 'מגדל שמאלי', unlocked: true },
+                { id: 'right', label: 'מגדל ימני', unlocked: true },
+                { id: 'wave', label: 'גלים / זיגזג', unlocked: u.layout_wave },
+                { id: 'diamond', label: 'יהלום מדורג', unlocked: u.layout_diamond }
+            ];
+
+            const outfits = [
+                { id: 'none', label: 'ללא אביזרים', unlocked: true },
+                { id: 'crown', label: '👑 כתר לספרה 1', unlocked: u.outfit_crown },
+                { id: 'sunglasses', label: '🕶️ משקפיים ל-2', unlocked: u.outfit_sunglasses },
+                { id: 'party', label: '🥳 כובע מסיבה ל-3', unlocked: u.outfit_party },
+                { id: 'bowtie', label: '🎀 פפיון לכולם', unlocked: u.outfit_bowtie },
+                { id: 'mix', label: '✨ סט אביזרים מלא', unlocked: (u.outfit_crown && u.outfit_sunglasses) }
+            ];
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pop">
+                    <!-- Customization Sidebar (1 col) -->
+                    <div class="bg-white/95 rounded-3xl border-2 border-purple-200 p-5 sm:p-6 shadow-soft flex flex-col gap-5 h-fit">
+                        <div>
+                            <span class="bg-pastelLavender text-purple-900 font-bold text-xs px-3 py-1 rounded-full border border-purple-200">
+                                🎨 כלי הסטודיו
+                            </span>
+                            <h3 class="font-display font-extrabold text-xl text-slate-800 mt-2">עיצוב הפסל שלך</h3>
+                        </div>
+
+                        <!-- Starting Seed -->
+                        <div class="bg-cream p-3.5 rounded-2xl border border-purple-100">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">בסיס הפסל (מספר התחלה):</label>
+                            <div class="flex gap-2">
+                                <input 
+                                    type="text" 
+                                    inputmode="numeric"
+                                    id="studio-seed-input"
+                                    dir="ltr"
+                                    maxlength="6"
+                                    value="${studioSession.seed}"
+                                    class="ltr-zone w-full text-center font-mono font-extrabold text-base px-3 py-1.5 rounded-xl bg-white border-2 border-purple-200 outline-none"
+                                />
+                                <button onclick="resetStudioSeed()" class="btn-tactile bg-purple-200 hover:bg-purple-300 text-purple-950 font-bold text-xs px-3 py-1.5 rounded-xl border border-purple-300 whitespace-nowrap">
+                                    התחל מחדש
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Materials -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">חומר ומרקם האריחים:</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${materials.map(m => `
+                                    <button 
+                                        onclick="${m.unlocked ? `setStudioProp('material', '${m.id}')` : `navigateTo('shop')`}"
+                                        class="text-xs font-bold px-3 py-1.5 rounded-xl border-2 transition-all ${
+                                            studioSession.material === m.id 
+                                            ? 'bg-purple-200 border-purple-400 text-purple-950' 
+                                            : m.unlocked 
+                                                ? 'bg-white border-slate-200 text-slate-700 hover:border-purple-200' 
+                                                : 'bg-slate-50 border-dashed border-slate-200 text-slate-400'
+                                        }">
+                                        ${m.unlocked ? m.label : `🔒 ${m.label}`}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Layouts -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">צורת העמדת הפסל:</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${layouts.map(l => `
+                                    <button 
+                                        onclick="${l.unlocked ? `setStudioProp('layout', '${l.id}')` : `navigateTo('shop')`}"
+                                        class="text-xs font-bold px-3 py-1.5 rounded-xl border-2 transition-all ${
+                                            studioSession.layout === l.id 
+                                            ? 'bg-pink-200 border-pink-400 text-pink-950' 
+                                            : l.unlocked 
+                                                ? 'bg-white border-slate-200 text-slate-700 hover:border-pink-200' 
+                                                : 'bg-slate-50 border-dashed border-slate-200 text-slate-400'
+                                        }">
+                                        ${l.unlocked ? l.label : `🔒 ${l.label}`}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Outfits -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">בגדים ואביזרים לספרות:</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${outfits.map(o => `
+                                    <button 
+                                        onclick="${o.unlocked ? `setStudioProp('outfit', '${o.id}')` : `navigateTo('shop')`}"
+                                        class="text-xs font-bold px-3 py-1.5 rounded-xl border-2 transition-all ${
+                                            studioSession.outfit === o.id 
+                                            ? 'bg-amber-200 border-amber-400 text-amber-950' 
+                                            : o.unlocked 
+                                                ? 'bg-white border-slate-200 text-slate-700 hover:border-amber-200' 
+                                                : 'bg-slate-50 border-dashed border-slate-200 text-slate-400'
+                                        }">
+                                        ${o.unlocked ? o.label : `🔒 ${o.label}`}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <button onclick="navigateTo('shop')" class="text-xs font-bold text-purple-600 hover:text-purple-800 underline text-center pt-1">
+                            🛍️ קנה עוד חומרים ובגדים בחנות הפרסים
+                        </button>
+                    </div>
+
+                    <!-- Sculpture Canvas & Building Area (2 cols) -->
+                    <div class="lg:col-span-2 bg-white/95 rounded-3xl border-2 border-purple-200 p-6 sm:p-8 shadow-soft flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h2 class="font-display font-extrabold text-2xl text-slate-800">במת הפיסול</h2>
+                                    <p class="text-xs text-slate-500">בנו את הקומות לפי חוקיות הסדרה — ככל שהסדר מדויק והעיצוב עשיר, הציון יעלה!</p>
+                                </div>
+                                <span class="bg-purple-50 text-purple-800 font-bold text-xs px-3 py-1.5 rounded-xl border border-purple-200">
+                                    קומות בפסל: ${studioSession.floors.length}
+                                </span>
+                            </div>
+
+                            <!-- Sculpture Display Stage -->
+                            <div class="min-h-[290px] max-h-[420px] overflow-auto p-6 rounded-3xl bg-gradient-to-b from-cream to-purple-50/40 border-2 border-dashed border-purple-200 flex flex-col gap-3.5 justify-center">
+                                ${studioSession.floors.map((floor, idx) => {
+                                    // Alignment logic based on chosen layout
+                                    let alignClass = 'justify-center';
+                                    let extraTransform = '';
+                                    if (studioSession.layout === 'left') alignClass = 'justify-start';
+                                    else if (studioSession.layout === 'right') alignClass = 'justify-end';
+                                    else if (studioSession.layout === 'wave') {
+                                        const offsets = ['translate-x-0', 'translate-x-4', 'translate-x-8', 'translate-x-4', 'translate-x-0', '-translate-x-4', '-translate-x-8', '-translate-x-4'];
+                                        extraTransform = offsets[idx % offsets.length];
+                                    } else if (studioSession.layout === 'diamond') {
+                                        const scaleStep = idx <= Math.floor(studioSession.floors.length / 2) ? 'scale-100' : 'scale-90';
+                                        extraTransform = scaleStep;
+                                    }
+
+                                    return `
+                                        <div class="ltr-zone flex items-center ${alignClass} w-full transition-all duration-300 ${extraTransform}">
+                                            <div class="relative inline-flex items-center p-1 rounded-2xl ${!floor.valid ? 'ring-2 ring-rose-400 bg-rose-50/60' : ''}">
+                                                ${renderSequenceRow(floor.seq, {
+                                                    size: floor.seq.length > 10 ? 'sm' : 'md',
+                                                    material: studioSession.material,
+                                                    outfit: studioSession.outfit,
+                                                    animate: idx === studioSession.floors.length - 1
+                                                })}
+                                                ${!floor.valid ? `<span class="ml-2 text-xs font-bold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200" title="שורה זו שוברת את החוקיות">⚠️ סדק</span>` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Add Floor & Finish Scoring Controls -->
+                        <div class="mt-6 pt-5 border-t border-purple-100">
+                            <div class="flex flex-col sm:flex-row items-center gap-3 mb-4">
+                                <input 
+                                    type="text" 
+                                    inputmode="numeric"
+                                    id="studio-floor-input"
+                                    dir="ltr"
+                                    placeholder="הקלד את הקומה הבאה לפסל..."
+                                    onkeydown="if(event.key==='Enter') addStudioFloor()"
+                                    class="ltr-zone w-full text-center font-mono font-extrabold text-xl px-4 py-2.5 rounded-2xl bg-cream border-2 border-purple-300 focus:border-purple-500 outline-none"
+                                />
+                                <button onclick="addStudioFloor()" class="btn-tactile w-full sm:w-auto whitespace-nowrap bg-purple-200 hover:bg-purple-300 text-purple-950 font-display font-extrabold text-sm px-5 py-3 rounded-2xl border-2 border-purple-300 shadow-tactile-sm">
+                                    ➕ הוסף קומה
+                                </button>
+                                ${studioSession.floors.length > 1 ? `
+                                    <button onclick="undoStudioFloor()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3.5 py-3 rounded-2xl border-2 border-slate-200" title="מחק קומה אחרונה">
+                                        ↩️ בטל
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            <button onclick="scoreStudioArtwork()" class="btn-tactile w-full bg-gradient-to-l from-emerald-200 via-teal-200 to-sky-200 hover:from-emerald-300 hover:to-sky-300 text-slate-900 font-display font-extrabold text-base py-3.5 rounded-2xl border-2 border-emerald-300 shadow-tactile">
+                                ✨ סיים וקבל ציון על היצירה!
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setStudioProp(prop, val) {
+            studioSession[prop] = val;
+            renderStudioView();
+        }
+
+        function resetStudioSeed() {
+            const inp = document.getElementById('studio-seed-input');
+            const val = cleanDigitInput(inp ? inp.value : '');
+            if (!val) {
+                showToast('בחרו מספר התחלה לפסל!', 'info');
+                return;
+            }
+            studioSession.seed = val;
+            studioSession.floors = [{ seq: val, valid: true }];
+            renderStudioView();
+        }
+
+        function addStudioFloor() {
+            const inp = document.getElementById('studio-floor-input');
+            const val = cleanDigitInput(inp ? inp.value : '');
+            if (!val) {
+                showToast('הקלידו מספר כדי להוסיף קומה לפסל!', 'info');
+                return;
+            }
+            if (studioSession.floors.length >= 10) {
+                showToast('הפסל הגיע לגובה המקסימלי (10 קומות)! לחצו על "סיים וקבל ציון".', 'info');
+                return;
+            }
+
+            const prevFloor = studioSession.floors[studioSession.floors.length - 1];
+            const expected = nextLookAndSay(prevFloor.seq);
+            const isValid = (val === expected);
+
+            studioSession.floors.push({ seq: val, valid: isValid });
+            if (!isValid) {
+                showToast('נוסף סדק לפסל! השורה לא תואמת בדיוק את החוקיות (אפשר לבטל או להמשיך).', 'warning');
+            }
+            renderStudioView();
+        }
+
+        function undoStudioFloor() {
+            if (studioSession.floors.length > 1) {
+                studioSession.floors.pop();
+                renderStudioView();
+            }
+        }
+
+        function scoreStudioArtwork() {
+            const floors = studioSession.floors;
+            if (floors.length < 2) {
+                showToast('הוסיפו לפחות קומה אחת מעל הבסיס לפני קבלת ציון!', 'info');
+                return;
+            }
+
+            // 1. Order Accuracy Score (Most important: 50% weight)
+            const builtFloors = floors.slice(1);
+            const validCount = builtFloors.filter(f => f.valid).length;
+            const orderScore = Math.round((validCount / builtFloors.length) * 100);
+
+            // 2. Beauty & Symmetry Score (25% weight)
+            let beautyScore = 60;
+            if (studioSession.layout === 'pyramid' || studioSession.layout === 'diamond' || studioSession.layout === 'wave') beautyScore += 15;
+            if (studioSession.material !== 'classic') beautyScore += 15;
+            if (studioSession.outfit !== 'none') beautyScore += 10;
+            beautyScore = Math.min(100, beautyScore);
+
+            // 3. Originality Score (25% weight)
+            let originalityScore = 50;
+            if (!['1', '2'].includes(studioSession.seed)) originalityScore += 20;
+            originalityScore += Math.min(20, floors.length * 4);
+            const uniqueDigits = new Set(floors.map(f => f.seq).join('').split('')).size;
+            originalityScore += Math.min(10, uniqueDigits * 2);
+            originalityScore = Math.min(100, originalityScore);
+
+            // Weighted Total
+            const totalScore = Math.round(orderScore * 0.5 + beautyScore * 0.25 + originalityScore * 0.25);
+
+            // Calculate points reward (up to 35 pts)
+            const rewardPts = Math.max(5, Math.round((totalScore / 100) * 35));
+            addPoints(rewardPts, `ציון ${totalScore} בסטודיו!`);
+
+            // Save to gallery (keep latest 6)
+            state.artGallery.unshift({
+                seed: studioSession.seed,
+                height: floors.length,
+                score: totalScore,
+                material: studioSession.material
+            });
+            state.artGallery = state.artGallery.slice(0, 6);
+            saveState();
+
+            openModal(`
+                <div class="text-center">
+                    <div class="text-4xl mb-2">🏆</div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-800 mb-1">
+                        תעודת הערכה ליצירה!
+                    </h2>
+                    <p class="text-xs text-slate-500 mb-5">בסיס: <span class="ltr-zone font-mono font-bold">${studioSession.seed}</span> | גובה: ${floors.length} קומות</p>
+
+                    <!-- Overall Score Circle -->
+                    <div class="w-24 h-24 mx-auto mb-5 rounded-full bg-gradient-to-br from-purple-200 via-pink-200 to-amber-200 border-4 border-white shadow-tactile flex flex-col items-center justify-center">
+                        <span class="font-mono font-extrabold text-3xl text-slate-900">${totalScore}</span>
+                        <span class="text-[10px] font-bold text-slate-600">ציון סופי</span>
+                    </div>
+
+                    <!-- 3 Criteria Breakdown -->
+                    <div class="flex flex-col gap-3 text-right bg-cream p-4 rounded-2xl border-2 border-purple-100 mb-5">
+                        <div>
+                            <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1">
+                                <span>📐 סדר נכון (הכי חשוב!)</span>
+                                <span>${orderScore}/100</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-400 rounded-full" style="width: ${orderScore}%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1">
+                                <span>✨ יופי וסימטריה</span>
+                                <span>${beautyScore}/100</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-pink-400 rounded-full" style="width: ${beautyScore}%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1">
+                                <span>💡 מקוריות</span>
+                                <span>${originalityScore}/100</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-purple-400 rounded-full" style="width: ${originalityScore}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 text-amber-900 font-bold text-sm py-2 px-4 rounded-xl mb-5">
+                        ⭐ זכית ב-+${rewardPts} נקודות לחנות הפרסים!
+                    </div>
+
+                    <button onclick="closeModal()" class="btn-tactile w-full bg-purple-200 hover:bg-purple-300 text-purple-950 font-display font-extrabold py-3 rounded-2xl border-2 border-purple-300 shadow-tactile-sm">
+                        חזרה לסטודיו 🎨
+                    </button>
+                </div>
+            `);
+        }
+
+        /* ==========================================================================
+           12. REWARD SHOP (חנות הפרסים)
+           ========================================================================== */
+
+        const SHOP_CATALOG = [
+            {
+                id: 'buy_hint',
+                category: 'עזרים למשחק',
+                title: 'רמז נוסף',
+                desc: 'מוסיף רמז למלאי שלך לשימוש בכל שלב.',
+                price: 20,
+                icon: '💡',
+                repeatable: true,
+                color: 'bg-pastelLemon border-amber-200'
+            },
+            {
+                id: 'buy_shield',
+                category: 'עזרים למשחק',
+                title: 'מגן טעות',
+                desc: 'שומר על רצף הניצחונות שלך במצב "המתחזה" במקרה של טעות.',
+                price: 50,
+                icon: '🛡️',
+                repeatable: true,
+                color: 'bg-pastelMint border-emerald-200'
+            },
+            {
+                id: 'bundle_starter_artist',
+                category: 'חבילה משולבת',
+                title: 'חבילת האמן המתחיל 🌟',
+                desc: 'כוללת 2 רמזים + 5 כלים ובגדים לסטודיו (זהב, גלים, כתר, משקפיים ופפיון)!',
+                price: 150,
+                icon: '🎁',
+                repeatable: false,
+                isOwned: () => (
+                    state.unlockedItems.mat_gold &&
+                    state.unlockedItems.layout_wave &&
+                    state.unlockedItems.outfit_crown &&
+                    state.unlockedItems.outfit_sunglasses &&
+                    state.unlockedItems.outfit_bowtie
+                ),
+                color: 'bg-gradient-to-br from-purple-100 via-pink-100 to-amber-100 border-purple-300'
+            },
+            {
+                id: 'pack_wood_marble',
+                category: 'חומרים וצורות לסטודיו',
+                title: 'ערכת עץ ושיש',
+                desc: 'פותח מרקמי עץ טבעי ושיש לבן יוקרתי לאריחי הפסל.',
+                price: 80,
+                icon: '🪵',
+                repeatable: false,
+                isOwned: () => state.unlockedItems.mat_wood && state.unlockedItems.mat_marble,
+                color: 'bg-pastelPeach border-orange-200'
+            },
+            {
+                id: 'pack_gold_neon',
+                category: 'חומרים וצורות לסטודיו',
+                title: 'ערכת זהב וניאון זוהר',
+                desc: 'פותח אריחי זהב מלכותי ואריחי ניאון זוהרים בחושך.',
+                price: 100,
+                icon: '✨',
+                repeatable: false,
+                isOwned: () => state.unlockedItems.mat_gold && state.unlockedItems.mat_neon,
+                color: 'bg-pastelLemon border-amber-300'
+            },
+            {
+                id: 'pack_layouts',
+                category: 'חומרים וצורות לסטודיו',
+                title: 'פריסות גלים ויהלום',
+                desc: 'מאפשר לעצב את הפסלים בצורת גל מתפתל או יהלום מדורג.',
+                price: 90,
+                icon: '💎',
+                repeatable: false,
+                isOwned: () => state.unlockedItems.layout_wave && state.unlockedItems.layout_diamond,
+                color: 'bg-pastelSky border-sky-200'
+            },
+            {
+                id: 'pack_outfits_royal',
+                category: 'בגדים ואביזרים לספרות',
+                title: 'כתר מלכותי ומשקפי שמש',
+                desc: 'מלביש כתר על הספרה 1 ומשקפי שמש מגניבים על הספרה 2!',
+                price: 120,
+                icon: '👑',
+                repeatable: false,
+                isOwned: () => state.unlockedItems.outfit_crown && state.unlockedItems.outfit_sunglasses,
+                color: 'bg-pastelLavender border-purple-200'
+            },
+            {
+                id: 'pack_outfits_party',
+                category: 'בגדים ואביזרים לספרות',
+                title: 'כובע מסיבה ופפיון',
+                desc: 'מוסיף כובע מסיבה לספרה 3 ופפיון חגיגי לכל הספרות בפסל!',
+                price: 120,
+                icon: '🎀',
+                repeatable: false,
+                isOwned: () => state.unlockedItems.outfit_party && state.unlockedItems.outfit_bowtie,
+                color: 'bg-pastelRose border-pink-200'
+            }
+        ];
+
+        function renderShopView() {
+            const container = document.getElementById('app-container');
+
+            container.innerHTML = `
+                <div class="animate-pop">
+                    <div class="text-center max-w-2xl mx-auto mb-8">
+                        <span class="inline-block bg-purple-100 text-purple-900 font-bold text-xs px-3.5 py-1 rounded-full border border-purple-200 mb-2">
+                            🛍️ חנות הפרסים
+                        </span>
+                        <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-800 mb-2">
+                            החליפו נקודות בפרסים
+                        </h1>
+                        <p class="text-slate-600 text-sm">
+                            יש לך כרגע <strong class="text-amber-700 font-mono text-base">${state.points}</strong> נקודות זמינות לרכישה.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        ${SHOP_CATALOG.map(item => {
+                            const owned = !item.repeatable && item.isOwned();
+                            const canAfford = state.points >= item.price;
+
+                            return `
+                                <div class="rounded-3xl border-2 p-6 shadow-soft flex flex-col justify-between ${item.color}">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2 mb-3">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-12 h-12 rounded-2xl bg-white/90 border border-white flex items-center justify-center text-2xl shadow-sm">
+                                                    ${item.icon}
+                                                </div>
+                                                <div>
+                                                    <span class="text-[11px] font-bold text-slate-500 block">${item.category}</span>
+                                                    <h3 class="font-display font-extrabold text-lg text-slate-800">${item.title}</h3>
+                                                </div>
+                                            </div>
+                                            <div class="bg-white/90 px-3 py-1 rounded-xl border border-amber-200 font-mono font-extrabold text-amber-800 text-sm whitespace-nowrap">
+                                                ⭐ ${item.price}
+                                            </div>
+                                        </div>
+                                        <p class="text-slate-700 text-sm leading-relaxed mb-5">${item.desc}</p>
+                                    </div>
+
+                                    <div>
+                                        ${owned ? `
+                                            <button disabled class="w-full py-2.5 rounded-2xl bg-white/70 border-2 border-emerald-300 text-emerald-800 font-extrabold text-sm cursor-default">
+                                                ✓ כבר בבעלותך
+                                            </button>
+                                        ` : `
+                                            <button 
+                                                onclick="purchaseShopItem('${item.id}')"
+                                                ${!canAfford ? 'disabled' : ''}
+                                                class="btn-tactile w-full py-3 rounded-2xl font-display font-extrabold text-sm border-2 ${
+                                                    canAfford 
+                                                    ? 'bg-white hover:bg-purple-50 text-slate-900 border-purple-300 shadow-tactile-sm' 
+                                                    : 'bg-white/40 text-slate-400 border-slate-200 cursor-not-allowed'
+                                                }">
+                                                ${canAfford ? `רכוש עכשיו (${item.price} נק׳)` : `חסרות עוד ${item.price - state.points} נק׳`}
+                                            </button>
+                                        `}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function purchaseShopItem(itemId) {
+            const item = SHOP_CATALOG.find(i => i.id === itemId);
+            if (!item) return;
+            if (!item.repeatable && item.isOwned()) return;
+            if (state.points < item.price) {
+                showToast('אין מספיק נקודות לרכישה זו!', 'error');
+                return;
+            }
+
+            state.points -= item.price;
+
+            if (itemId === 'buy_hint') {
+                state.extraHints++;
+                showToast('נוסף רמז למלאי שלך! 💡', 'success');
+            } else if (itemId === 'buy_shield') {
+                state.errorShields++;
+                showToast('נוסף מגן טעות למלאי שלך! 🛡️', 'success');
+            } else if (itemId === 'bundle_starter_artist') {
+                state.extraHints += 2;
+                state.unlockedItems.mat_gold = true;
+                state.unlockedItems.layout_wave = true;
+                state.unlockedItems.outfit_crown = true;
+                state.unlockedItems.outfit_sunglasses = true;
+                state.unlockedItems.outfit_bowtie = true;
+                showToast('חבילת האמן המתחיל נפתחה! 2 רמזים + 5 כלים חדשים!', 'success');
+            } else if (itemId === 'pack_wood_marble') {
+                state.unlockedItems.mat_wood = true;
+                state.unlockedItems.mat_marble = true;
+                showToast('חומרי עץ ושיש נפתחו לשימוש בסטודיו!', 'success');
+            } else if (itemId === 'pack_gold_neon') {
+                state.unlockedItems.mat_gold = true;
+                state.unlockedItems.mat_neon = true;
+                showToast('חומרי זהב וניאון נפתחו לשימוש בסטודיו!', 'success');
+            } else if (itemId === 'pack_layouts') {
+                state.unlockedItems.layout_wave = true;
+                state.unlockedItems.layout_diamond = true;
+                showToast('פריסות גלים ויהלום נפתחו בסטודיו!', 'success');
+            } else if (itemId === 'pack_outfits_royal') {
+                state.unlockedItems.outfit_crown = true;
+                state.unlockedItems.outfit_sunglasses = true;
+                showToast('כתר ומשקפי שמש נפתחו להלבשת הספרות!', 'success');
+            } else if (itemId === 'pack_outfits_party') {
+                state.unlockedItems.outfit_party = true;
+                state.unlockedItems.outfit_bowtie = true;
+                showToast('כובע מסיבה ופפיון נפתחו להלבשת הספרות!', 'success');
+            }
+
+            saveState();
+            renderShopView();
+        }
+
+        /* ==========================================================================
+           13. INITIALIZATION
+           ========================================================================== */
+        window.onload = function() {
+            navigateTo('welcome');
+        };
+    </script>
+</body>
+</html>

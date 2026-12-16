@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>תעלומת תיכון אופק</title>
+<!-- משחק חדר בריחה של ארז (Play AI). נבנה לפי מסמך האפיון שלו, כולל קוד ה-SVG שכתב. -->
+<style>
+:root{--bg:#0b1020;--panel:#151b31;--line:#2a3354;--text:#e8ecf7;--muted:#9aa4c4;--gold:#fbbf24;--purple:#a78bfa;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Rubik,Arial,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:8px 12px 16px;gap:8px}
+header{width:100%;max-width:1100px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;color:var(--gold);letter-spacing:.5px;flex:1 1 auto}
+header h1 small{color:var(--muted);font-weight:400;font-size:13px;margin-inline-start:6px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px;white-space:nowrap}
+.chip b{color:var(--gold);font-variant-numeric:tabular-nums}
+.hbtn{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:15px;cursor:pointer;font-family:inherit}
+.hbtn:hover:not(:disabled){border-color:var(--purple)}
+.hbtn:disabled{opacity:.35;cursor:default}
+.hbtn.on{background:#3b2f0b;border-color:var(--gold)}
+#stage{position:relative;width:min(100%,1100px,calc((100vh - 190px)*1.6));border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:none}
+#cv{display:block;width:100%;height:auto}
+#roomName{position:absolute;top:8px;left:10px;background:rgba(10,14,30,.75);padding:4px 10px;border-radius:8px;font-size:14px;pointer-events:none}
+#msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92%,640px);background:rgba(10,14,30,.92);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:17px;line-height:1.45;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#msg.show{opacity:1}
+#inv{width:100%;max-width:1100px;display:flex;gap:6px;flex-wrap:wrap;min-height:44px;align-items:center}
+#inv .lbl{color:var(--muted);font-size:14px;margin-inline-end:4px}
+.item{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px 10px;font-size:15px;cursor:pointer;font-family:inherit;display:flex;gap:6px;align-items:center}
+.item.sel{border-color:var(--gold);background:#2d240a}
+.item .ic{font-size:18px}
+#dpad{display:none;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,52px);gap:6px;direction:ltr}
+#dpad button{font-size:24px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);touch-action:none;user-select:none;-webkit-user-select:none}
+#dpad .u{grid-column:2}#dpad .l{grid-column:1;grid-row:2}#dpad .d{grid-column:2;grid-row:2}#dpad .r{grid-column:3;grid-row:2}
+#dpad .use{grid-column:3;grid-row:1;font-size:15px}
+.coarse #dpad{display:grid}
+.overlay{position:fixed;inset:0;background:rgba(3,5,12,.82);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;position:relative;font-size:17px;line-height:1.55}
+.card h2{margin:0 0 10px;color:var(--gold);font-size:22px}
+.card p{margin:8px 0}
+.x{position:absolute;top:10px;left:12px;background:none;border:none;color:var(--muted);font-size:26px;cursor:pointer}
+.go{background:var(--purple);color:#140b2e;border:none;border-radius:10px;padding:9px 18px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px}
+.go.alt{background:var(--panel);color:var(--text);border:1px solid var(--line);font-weight:400}
+.dials{display:flex;gap:10px;justify-content:center;margin:12px 0;direction:ltr;flex-wrap:wrap}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial .lab{font-size:22px;height:28px}
+.dial button{width:52px;height:34px;border-radius:8px;border:1px solid var(--line);background:#0f1428;color:var(--text);font-size:16px;cursor:pointer}
+.dial .v{width:52px;height:54px;border-radius:10px;background:#05070f;border:2px solid #3f4a73;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.center{text-align:center}
+.book{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.cover{background:#4a1d1d;border:3px solid #7f3b2b;border-radius:6px;padding:16px;min-width:150px;text-align:center;color:#f5d7a1;font-size:16px}
+.cover .yr{font-size:34px;font-weight:800;letter-spacing:3px}
+.page{flex:1 1 220px;background:#efe6cf;color:#2b2414;border-radius:6px;padding:12px;font-size:16px}
+.page.blank{min-height:90px;display:flex;align-items:center;justify-content:center;text-align:center;color:#7a6d52}
+.page.revealed{background:#1a1030;color:#e9d5ff;font-size:46px;font-weight:800;letter-spacing:8px;text-shadow:0 0 12px #c084fc,0 0 26px #a855f7}
+.paper{background:#f3ecd7;color:#2b2414;border-radius:6px;padding:12px 16px;font-size:22px;line-height:1.8;margin:8px 0;font-family:"Segoe Print","Comic Sans MS",cursive}
+.plaques{display:flex;gap:8px;justify-content:center;direction:ltr;margin:10px 0;flex-wrap:wrap}
+.plaques span{background:linear-gradient(#d4a63a,#8a6414);color:#1c1405;font-weight:800;font-size:22px;border-radius:6px;padding:6px 12px;min-width:46px;text-align:center}
+.svgbig{display:flex;justify-content:center;gap:16px;margin:6px 0}
+.switches{display:flex;gap:10px;justify-content:center;direction:ltr;flex-wrap:wrap;margin:10px 0}
+.sw{width:86px;background:#0f1428;border:2px solid #3f4a73;border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;font-size:14px;color:var(--text);font-family:inherit}
+.sw b{display:block;font-size:24px;color:var(--gold)}
+.sw .knob{width:26px;height:40px;margin:6px auto;border-radius:6px;background:#1f2937;position:relative;border:1px solid #4b5563}
+.sw .knob:after{content:"";position:absolute;left:3px;right:3px;height:16px;top:21px;border-radius:4px;background:#9ca3af;transition:top .15s}
+.sw.on{border-color:var(--ok)}.sw.on .knob:after{top:3px;background:var(--ok)}
+.meters{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;direction:ltr}
+.meter{background:#05070f;border:2px solid #3f4a73;border-radius:10px;padding:6px 14px;font-size:22px;font-variant-numeric:tabular-nums;color:#86efac}
+.meter small{color:var(--muted);font-size:14px}
+.board{background:#1f4d36;border:10px solid #6b4a2a;border-radius:6px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f1f5f9;font-family:"Segoe Print","Comic Sans MS",cursive}
+.board .t{font-size:58px;letter-spacing:4px}
+.lo{display:grid;grid-template-columns:repeat(4,64px);gap:8px;justify-content:center;margin:12px 0;direction:ltr}
+.lo button{height:64px;border-radius:12px;border:2px solid #3f4a73;background:#111827;cursor:pointer}
+.lo button.on{background:radial-gradient(circle,#fde68a,#f59e0b);border-color:#fbbf24;box-shadow:0 0 14px #f59e0b}
+.piano{position:relative;height:170px;direction:ltr;margin:12px auto;width:100%;max-width:480px;user-select:none}
+.piano .w{position:absolute;top:0;height:170px;background:#fafafa;border:1px solid #333;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:#888;font-size:14px;cursor:pointer}
+.piano .w.down{background:#ddd6fe}
+.piano .b{position:absolute;top:0;height:104px;background:#111;border-radius:0 0 6px 6px;z-index:2;cursor:pointer}
+.piano .b.down{background:#4c1d95}
+.notes{direction:ltr;text-align:center;font-size:22px;letter-spacing:4px;min-height:32px;color:var(--purple)}
+.bottles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.bottle{width:118px;border:2px solid #3f4a73;border-radius:12px;background:#0f1428;padding:8px;text-align:center;cursor:pointer;color:var(--text);font-family:inherit;font-size:14px}
+.bottle .ic{font-size:30px;display:block}
+.bottle.sel{border-color:var(--gold);background:#2d240a}
+.beaker{display:inline-block;border:3px solid #93c5fd;border-top:none;border-radius:0 0 14px 14px;width:90px;height:90px;position:relative;margin:4px auto}
+.beaker .lab{position:absolute;top:22px;left:12px;right:12px;background:#fff;color:#111;font-weight:800;font-size:24px;border-radius:4px;padding:2px 0}
+.ptable{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;direction:ltr;margin:10px 0}
+.ptable div{background:#0f1428;border:1px solid #3f4a73;border-radius:6px;padding:3px;text-align:center;font-size:12px;line-height:1.2}
+.ptable b{display:block;font-size:17px;color:var(--gold)}
+.keypad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;direction:ltr;margin:10px 0}
+.keypad button{height:52px;border-radius:10px;border:1px solid #3f4a73;background:#0f1428;color:var(--text);font-size:22px;cursor:pointer}
+.screen{direction:ltr;text-align:center;font-size:34px;letter-spacing:10px;background:#05070f;border:2px solid #3f4a73;border-radius:10px;width:200px;margin:8px auto;color:#86efac;font-variant-numeric:tabular-nums;min-height:52px}
+.cl li{margin:4px 0}
+.hintbox{background:#1d1840;border:1px solid #4c3d99;border-radius:10px;padding:10px 12px;margin-top:8px}
+.intro .card{max-width:680px}
+.intro .story{background:#0f1428;border-radius:12px;padding:12px 14px;margin:10px 0}
+.keys{color:var(--muted);font-size:15px}
+.credit{color:var(--muted);font-size:14px;margin-top:10px}
+@media (max-width:700px){
+  html{font-size:120%}
+  body{padding:6px 8px 14px}
+  header h1{font-size:18px;flex-basis:100%}
+  header h1 small{display:none}
+  .hbtn,.chip{font-size:15px;padding:6px 9px}
+  #stage{width:100%}
+  #msg{font-size:16px;bottom:8px}
+  .card{font-size:17px;padding:16px 14px}
+  .lo{grid-template-columns:repeat(4,58px)}.lo button{height:58px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="hbtn" id="bBack" href="/gifted/play-ai/" style="text-decoration:none">→ עוד משחקים</a>
+  <h1>תעלומת תיכון ״אופק״ <small>Ofek High: Midnight Lockdown</small></h1>
+  <span class="chip">🕛 <b id="clock">00:00</b></span>
+  <span class="chip">🧩 <b id="count">0</b>/11</span>
+  <button class="hbtn" id="bMap" disabled>🗺️ מפה</button>
+  <button class="hbtn" id="bNote" disabled>📓 מחברת</button>
+  <button class="hbtn" id="bFlash" hidden>🔦 פנס</button>
+  <button class="hbtn" id="bMenu" title="תפריט">☰</button>
+</header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="roomName"></div>
+  <div id="msg"></div>
+</div>
+<div id="inv"></div>
+<div id="dpad">
+  <button class="u" data-k="up">▲</button>
+  <button class="use" id="bUse">לבדוק</button>
+  <button class="l" data-k="left">◀</button>
+  <button class="d" data-k="down">▼</button>
+  <button class="r" data-k="right">▶</button>
+</div>
+
+<div class="overlay" id="modal" hidden><div class="card"><button class="x" id="mx" aria-label="סגירה">×</button><h2 id="mt"></h2><div id="mb"></div></div></div>
+
+<div class="overlay intro" id="intro"><div class="card">
+  <h2>תעלומת תיכון ״אופק״</h2>
+  <div class="story">
+    <p>השעה <b>00:00</b>. אתם מתעוררים לבד בתוך <b>הספרייה החשוכה</b> של תיכון ״אופק״. אין אף אחד. אין הסבר.</p>
+    <p>השערים של בית הספר נעולים. כדי לצאת צריך לחקור את כל בית הספר, להחזיר את החשמל, לפתור 11 חידות, לנטרל את האזעקה ולפתוח את <b>השער הראשי</b>.</p>
+  </div>
+  <p class="keys"><b>תנועה:</b> חיצים או WASD, או לחיצה על הרצפה. בפלאפון: כפתורי החיצים.<br>
+  <b>לבדוק חפץ:</b> ללחוץ עליו (או E כשעומדים לידו).<br>
+  <b>התיק:</b> לוחצים על פריט ואז על פריט אחר כדי לשלב ביניהם.<br>
+  <b>פנס:</b> כשהוא עובד, האלומה עוקבת אחרי העכבר (במגע: אחרי כיוון ההליכה). F מדליק ומכבה.</p>
+  <p class="keys">לא כל דבר בחדר עושה משהו. בדיוק כמו בחיים.</p>
+  <div class="center"><button class="go" id="bStart">להתחיל</button> <button class="go alt" id="bNew" hidden>משחק חדש</button></div>
+  <p class="credit">משחק של ארז · קורס Play AI</p>
+</div></div>
+
+<div class="overlay" id="win" hidden><div class="card center">
+  <h2>יצאתם לחופשי!</h2>
+  <p>השער הראשי נפתח בחריקה ארוכה, והאוויר הקר של הלילה מכה בפנים. אתם בחוץ.</p>
+  <p>כשאתם מסתובבים לאחור, בחלון הספרייה מהבהב לרגע <b style="color:#c084fc">אור סגול</b>... ונעלם.</p>
+  <p>הזמן על השעון: <b id="winTime" style="color:var(--gold)"></b> · 11/11 חידות</p>
+  <p class="keys">אולי בשנה הבאה נגלה מה קרה לפרופ׳ אבנר ולכיתה י״ב 2.</p>
+  <button class="go" id="bAgain">לשחק שוב</button>
+  <p class="credit">משחק של ארז · קורס Play AI</p>
+</div></div>
+
+<script>
+'use strict';
+/* ====================== בסיס ====================== */
+const W = 960, H = 600, WALL = 24, R = 14, SPEED = 175, REACH = 62, LIGHT_R = 78, BEAM_L = 330, BEAM_A = 0.44;
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const dark = document.createElement('canvas'), dctx = dark.getContext('2d');
+let VW = 960, VH = 600, DPR = 1, camX = 0, camY = 0;
+const B0 = { x1: WALL, y1: WALL, x2: W - WALL, y2: H - WALL };
+const SAVE_KEY = 'ofek-high-save-v1';
+
+/* ====================== ה-SVG של ארז ====================== */
+const ERZ_TROPHY = `<g id="trophy-cabinet">
+  <rect x="88" y="87" width="128" height="148" rx="4" fill="#4a220e" stroke="#1f0d05" stroke-width="2.2" />
+  <rect x="96" y="95" width="112" height="130" fill="#172554" />
+  <rect x="98" y="133" width="108" height="3.5" fill="#7dd3fc" opacity="0.65" />
+  <rect x="98" y="171" width="108" height="3.5" fill="#7dd3fc" opacity="0.65" />
+  <polygon points="144,106 160,106 156,126 148,126" fill="#fbbf24" stroke="#b45309" />
+  <rect x="146" y="126" width="12" height="6" fill="#451a03" />
+</g>`;
+// גביעים נוספים על המדפים התחתונים (באותו סגנון)
+const TROPHY_EXTRA = `
+  <polygon points="108,146 120,146 117,162 111,162" fill="#d1d5db" stroke="#6b7280" /><rect x="110" y="162" width="8" height="5" fill="#451a03"/>
+  <polygon points="180,144 194,144 190,162 184,162" fill="#fbbf24" stroke="#b45309" /><rect x="182" y="162" width="10" height="5" fill="#451a03"/>
+  <polygon points="126,184 136,184 134,200 128,200" fill="#b45309" stroke="#78350f" /><rect x="127" y="200" width="8" height="5" fill="#451a03"/>
+  <polygon points="160,182 174,182 170,202 164,202" fill="#fbbf24" stroke="#b45309" /><rect x="162" y="202" width="10" height="6" fill="#451a03"/>`;
+const ERZ_DESK = `<g id="student-desk">
+  <ellipse cx="290" cy="406" rx="44" ry="12" fill="#000" opacity="0.42" />
+  <rect x="272" y="346" width="36" height="16" rx="4" fill="#1e3a5f" />
+  <rect x="271" y="368" width="38" height="10" rx="3" fill="#254e7a" />
+  <line x1="256" y1="384" x2="256" y2="406" stroke="#64748b" stroke-width="3" />
+  <line x1="324" y1="384" x2="324" y2="406" stroke="#64748b" stroke-width="3" />
+  <polygon points="254,368 326,368 332,384 248,384" fill="#966131" stroke="#452715" stroke-width="1.2" />
+  <rect x="326" y="384" width="16" height="21" rx="5" fill="#1e40af" />
+</g>`;
+const ERZ_LOCKER = n => `<g id="secret-rusted-locker-${n}">
+  <rect x="378" y="145" width="24" height="86" rx="1" fill="#3b2d25" stroke="#090d16" stroke-width="1.5" />
+  <circle cx="388" cy="207" r="4.5" fill="#7c2d12" opacity="0.7" />
+  <circle cx="395" cy="${155 + (n % 5) * 9}" r="3" fill="#7c2d12" opacity="0.55" />
+  <rect x="382" y="171" width="16" height="12" rx="1" fill="#292524" stroke="#57534e" />
+  <text x="390" y="180" text-anchor="middle" fill="#a8a29e" font-size="8.5" font-weight="bold" opacity="0.42" transform="rotate(6 390 176)">${n}</text>
+  <line x1="383" y1="173" x2="397" y2="181" stroke="#1c1917" stroke-width="1.4" />
+  <rect x="396" y="190" width="3" height="10" fill="#57534e" />
+</g>`;
+const svgDoc = (vb, inner, w) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${w ? ` width="${w}"` : ''}>${inner}</svg>`;
+function svgImg(vb, inner) { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgDoc(vb, inner)); return i; }
+const IMG = {
+  trophy: svgImg('86 85 132 152', ERZ_TROPHY + TROPHY_EXTRA),
+  desk: svgImg('244 340 102 70', ERZ_DESK),
+  rust: {}
+};
+[59, 42, 12, 14].forEach(n => IMG.rust[n] = svgImg('376 143 28 90', ERZ_LOCKER(n)));
+
+/* ====================== מצב המשחק ====================== */
+function fresh() { return { room: 'library', x: 300, y: 300, dir: 0, inv: [], f: {}, solved: {}, clues: [], t: 0, clk: { h: 3, m: 45 } }; }
+let S = fresh();
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.room) return s; } catch (e) { } return null; }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+const has = id => S.inv.includes(id);
+function give(id) { if (!has(id)) S.inv.push(id); renderInv(); save(); }
+function take(id) { S.inv = S.inv.filter(x => x !== id); if (sel === id) sel = null; renderInv(); save(); }
+function solve(n) { if (!S.solved[n]) { S.solved[n] = 1; sfx('win'); updateHud(); save(); } }
+function clue(t) { if (!S.clues.includes(t)) { S.clues.push(t); save(); } }
+
+const ITEMS = {
+  yearbook: ['📕', 'ספר מחזור 1986', 'ספר המחזור מהספרייה. יש בו עמוד ריק אחד.'],
+  flashEmpty: ['🔦', 'פנס (ריק)', 'פנס ישן. אין בו סוללות.'],
+  batteries: ['🔋', 'סוללות', 'שתי סוללות. נראות מלאות.'],
+  flashlight: ['🔦', 'פנס עובד', 'פנס עם סוללות. לחיצה מדליקה ומכבה.'],
+  lockerKey: ['🗝️', 'מפתח לוקר', 'מפתח קטן וישן. אין עליו מספר.'],
+  screwdriver: ['🪛', 'מברג פיליפס', 'מברג פיליפס. טוב לברגים בצורת פלוס.'],
+  basementKey: ['🔑', 'מפתח למרתף', 'על התווית: ״מרתף״.'],
+  sponge: ['🧽', 'ספוג לח', 'ספוג רטוב. מטפטף.'],
+  solution: ['🧪', 'תמיסת פיתוח', 'תמיסת פיתוח שקופה.'],
+  extract: ['🧴', 'תמצית זרחנית', 'תמצית זרחנית צהובה. זוהרת קצת.'],
+  ink: ['⚗️', 'דיו סתרים', 'דיו סתרים זוהרת. חושפת כתב נסתר.'],
+  silverKey: ['🔑', 'מפתח כסוף', 'מפתח כסוף. על התווית: תו מוזיקלי ♪.'],
+  masterKey: ['🗝️', 'מפתח מאסטר', 'מפתח כבד ומפואר. פותח את המנעולים החשובים.'],
+  card: ['💳', 'כרטיס אזעקה', 'כרטיס מגנטי: ״אזעקה – שער ראשי״.']
+};
+
+/* ====================== הודעות הומור ====================== */
+const POOLS = {
+  shelf: ['ספרים. הרבה ספרים. ״מבוא לאבק״, כרך ג׳.', 'שלפתם ספר: ״איך לצאת מבית ספר נעול״. כל העמודים ריקים. ממש מצחיק.', '״מילון עברי-עברי״. שימושי בדיוק כמו שזה נשמע.', 'ספר על דינוזאורים. כבר התחלתם לקרוא, ואז נזכרתם שאתם נעולים פה.', 'אנציקלופדיה, כרך ט׳. כרך י׳ חסר. מישהו לא החזיר אותו מאז 1986.', 'ספר מתכונים לחטיפים של הפסקה. העמוד של הבמבה מלא כתמים.', 'המדף חורק. הספרים לוחשים. או שזו רק הרוח.'],
+  bin: ['פח. בפנים: קליפת בננה משנות ה-80. היא עדיין מחכה למישהו.', 'חיפשתם בפח. מצאתם בעיקר חרטה.', 'מבחן בהיסטוריה, ציון 43. נשאיר את זה בינינו.', 'הפח ריק. גם הפח לא מבין מה אתם עושים פה.', 'עטיפת מסטיק ופתק: ״אל תפתחו את הפח״. מאוחר מדי.'],
+  bag: ['תיק גב. בפנים: סנדוויץ׳ שהפך לניסוי מדעי.', 'מחברת מתמטיקה, ובשוליים ציור של דרקון. דרקון מוצלח, דרך אגב.', 'תיק כבד מאוד. רק ספרי לימוד. שום דבר מועיל חוץ מכאב גב.', 'כדור טניס, שלושה עטים בלי מכסה, ואפס דרכים החוצה.', 'על התיק כתוב ״לא לגעת״. נגעתם. לא קרה כלום. מאכזב.'],
+  cork: ['מודעה: ״נמצאה גרב אחת. לפנות למזכירות.״', '״חוג שחמט – כל יום שני״. התאריך: 1986. הם עדיין מחכים לשחקן שני.', '״מי שלקח לי את המחק הוורוד – אני יודעת מי אתה.״', '״הצביעו גיל למועצת התלמידים – עוד הפסקה אחת!״', '״טיול שנתי – לא לשכוח כובע!״ ומתחת, בכתב יד: ״ולא להישאר בבית הספר אחרי חצות.״'],
+  notebook: ['מחברת. ״שיעורי בית: אין״. גיבור.', 'בעמוד האחרון: ״משעמם לי״, 200 פעם. אנחנו מבינים.', 'שרבוטים. אחד מהם נראה בדיוק כמו המורה למתמטיקה.', 'דף נוסחאות, וליד כל נוסחה סמיילי עצוב.'],
+  chair: ['כיסא. יושבים עליו. זהו, זה כל הסיפור.', 'מתחת לכיסא: מסטיק מאובן. כנראה מתקופת הדינוזאורים.', 'כיסא מתנדנד. מישהו סבל עליו בשיעור לשון.', 'הכיסא חורק בקול שנשמע כמו ״צאו מפה״.'],
+  sdesk: ['חרוט על השולחן: ״גלי + אורי 4ever״. אוי.', 'מתחת לשולחן יש 6 מסטיקים. ספרנו. לא היה צריך.', 'על השולחן כתובות בעיפרון תשובות למבחן. כולן שגויות.', 'חרוט בקטן: ״פרופ׳ אבנר היה פה״. צמרמורת.', 'מישהו צייר על השולחן איקס-עיגול. עיגול ניצח.', 'בתוך המגירה: סרגל שבור ושלושה פתקים של ״תעביר הלאה״.'],
+  globe: ['סובבתם את הגלובוס. הוא נעצר על האוקיינוס השקט. שקט. מאוד שקט.', 'גלובוס ישן. יש עליו מדינות שכבר לא קיימות. זה אומר משהו על הגיל שלו.', 'ניסיתם למצוא את הבית על הגלובוס. זה לא עוזר כרגע.'],
+  table: ['שולחן קריאה. עליו עיגול של כוס קפה מ-1986.', 'שולחן. מתחתיו עוד מסטיקים. הם בכל מקום.', 'שולחן כבד מעץ. ניסיתם להזיז אותו. הוא ניצח.'],
+  window: ['חלון. בחוץ חושך, בפנים חושך. לפחות יש איזון.', 'החלון נעול, ויש גם סורגים. בית הספר באמת לא רוצה שנלך.', 'בהשתקפות רואים מישהו מאחוריכם... רגע, זו רק ההשתקפות שלכם. כנראה.'],
+  plant: ['עציץ פלסטיק. אפילו הוא נבל.', 'על העציץ שלט: ״קוראים לי גדעון. אל תשכחו להשקות.״ גדעון מפלסטיק.', 'חפרתם באדמה של העציץ. מצאתם... אדמה.'],
+  pc: ['מחשב משנות ה-80. המסך מהבהב: C:\\>_', 'ניסיתם להדליק את המחשב. הוא מתעלם. בדיוק כמו מחשב אמיתי.', 'במקלדת חסר המקש Esc. מתאים.'],
+  coffee: ['מכונת קפה. ריח של קפה מ-1986. לא מומלץ.', 'לחצתם על הכפתור. המכונה אמרה ״גררר״ ולא נתנה כלום.', 'פתק על המכונה: ״למורים בלבד!!!״ עם שלושה סימני קריאה.'],
+  fridge: ['מקרר חדר המורים. יוגורט שפג תוקפו ב-1987. הוא זז?', 'במקרר: חלב, חסה עצובה, ופתק ״זה שלי — ר.״'],
+  sofa: ['ספה. מאוד נוחה. מסוכן להירדם פה כשבית הספר נעול.', 'בין הכריות: ארבעה מטבעות, עט, ופירור עתיק.'],
+  counter: ['דלפק המזכירות. פעמון: ״צלצלו לשירות״. צלצלתם. אף אחד לא בא.', 'על הדלפק ערימת טפסים: ״בקשה ליציאה מוקדמת״. אירוני.'],
+  desk: ['שולחן משרדי. מהדקים, עוד מהדקים, ומהדק אחד בצורת לב.', 'במגירה: חותמת ״אושר״. החתמתם את היד. לא אושר כלום.'],
+  bigdesk: ['שולחן המנהל. עליו ספל: ״המנהל הכי טוב בעולם״. הספל קנה את עצמו.', 'מגירות השולחן: עטים, עוד עטים, ושלוש סוכריות מנטה.'],
+  ac: ['מזגן. מכוון ל-16 מעלות. כמו בכל כיתה.', 'המזגן מטפטף בדיוק על הכיסא של מישהו.'],
+  bench: ['ספסל. ישבתם שנייה. בסדר, קמים.', 'על הספסל חרוט: ״המאמן הכי טוב״. כנראה המאמן חרט.', 'ספסל. מתחתיו נעל ספורט בודדה. איפה הזוג שלה?'],
+  micro: ['מיקרוסקופ. הצצתם: חיידק מנופף לכם לשלום.', 'המיקרוסקופ מראה בעיקר את הריסים שלכם.', 'צלחת פטרי עם משהו ירוק. הוא מסתכל עליכם בחזרה.'],
+  hood: ['מנדף כימי. כתוב: ״לא להכניס את הראש״. ברור שלא.', 'המנדף מזמזם. או שזו הבטן שלכם.'],
+  shower: ['מקלחת חירום. לא, זה לא הזמן להתקלח.', 'ידית אדומה: ״למשוך רק בחירום״. זה חירום? ...עדיין לא.'],
+  skeleton: ['השלד של כיתת המדעים. קוראים לו מוטי. מוטי לא מדבר.', 'השלד מחייך. תמיד. גם בחושך. במיוחד בחושך.'],
+  chem: ['מדף כימיקלים. ״נתרן״, ״אשלגן״, ו״לא לגעת בשום מצב״.', 'בקבוקים עם תוויות דהויות. עדיף לא לפתוח שום דבר מזה.'],
+  stool: ['שרפרף מעבדה. מסתובב. סובבתם. קצת סחרחורת.', 'שרפרף. מישהו כתב מתחתיו ״פיזיקה = כאב״.'],
+  drums: ['תופים. דפקתם פעם אחת. ההד ענה פעמיים.', 'המצילה רועדת. גם היא מפחדת.'],
+  guitar: ['גיטרה עם חמישה מיתרים. השישי ברח.', 'פרטתם אקורד. נשמע כמו חתול שדרכו לו על הזנב.'],
+  speaker: ['רמקול ענק. מנותק. למזלכם.', 'על הרמקול מדבקה: ״רוקנרול לנצח — 1986״.'],
+  hoop: ['סל כדורסל. קלעתם כדור דמיוני. שלוש נקודות!', 'הרשת קרועה, כמו הסיכוי לצאת לפני הבוקר.'],
+  balls: ['עגלת כדורים. כולם רכים מדי. אף אחד לא ניפח אותם מאז 1986.', 'כדור קפץ לכם מהיד ונעלם בחושך. אוקיי.'],
+  lockers: ['לוקר {n}: נעול. מבפנים לא נשמע כלום. מאכזב.', 'לוקר {n}: ריח של גרביים ישנות. זה כל המידע שתקבלו.', 'לוקר {n}: מדבקה של להקה מ-1986 והשם ״רוני״.', 'לוקר {n}: שרוט עליו ״אל תפתחו״. לא פותחים. הוא נעול בכל מקרה.', 'לוקר {n}: דפקתם. הלוקר לא ענה. גם לא ציפינו.'],
+  boiler: ['דוד חימום ענק. מבעבע ומתלונן כמו מורה בתורנות.', 'הדוד חם. לא לגעת. (נגעתם? אוי.)'],
+  pipes: ['צינורות. אחד מטפטף. טיפ. טיפ. טיפ. מלחיץ.', 'דפקתם על הצינור. מרחוק מישהו דפק בחזרה. ...ממשיכים.'],
+  crate: ['ארגז. בפנים: 400 גירים לבנים ואפס תשובות.', 'ארגז ״ציוד ספורט״. בפנים: חבל קפיצה אחד, מסובך מאוד.', 'ארגז כבד. ניסיתם להרים. הגב אמר ״לא״.'],
+  olddesks: ['ערימת שולחנות ישנים. אחד מהם יהיה שלכם בעתיד.', 'שולחנות שבורים. לכאן מגיעים כל השולחנות שהתנהגו רע.'],
+  mop: ['מגב ודלי. המים בדלי בצבע שאין לו שם.', 'מגב. השרביט של אב הבית.'],
+  web: ['קורי עכביש. בעל הבית לא בבית. כנראה.', 'עכביש קטן מסתכל עליכם. אתם מסתכלים עליו. תיקו.'],
+  tree: ['עץ. יש בו קן. גם הציפורים ישנות. רק אתם ערים.', 'חרוט על העץ: ״מחזור 1986 היה פה״. כולם היו פה. היציאה לא.'],
+  lamp: ['פנס רחוב. כבוי, כמו כל דבר אחר הלילה.', 'פנס רחוב עם ראש מורכן. גם הוא עייף.'],
+  bike: ['מתקן אופניים. נשארו בו רק אופניים בלי גלגלים. מי עושה דבר כזה?', 'מנעול אופניים בלי אופניים. פילוסופיה של חצות.'],
+  flag: ['דגל. מתנופף קצת למרות שאין רוח. מוזר.', 'דגל בית הספר: ״אופק – רואים רחוק״. כרגע רואים בערך מטר.'],
+  diploma: ['תעודת הוקרה: ״למנהל המצטיין 1985״. ב-1986 משהו השתבש.'],
+  wallseg: ['קיר. קיר מאוד קירי.', 'דפקתם על הקיר. הוא מלא. אין פה מעבר.'],
+  fallback: ['כלום. נאדה. אפס.', 'זה... חפץ. הוא לא עושה כלום.', 'הסתכלתם היטב. החפץ הסתכל בחזרה. אין התקדמות.'],
+  wrong: ['לא. המנעול נשאר סגור ומתעלם מכם.', 'קליק... לא. רק נדמה היה לכם.', 'המנעול לא מתרשם.', 'טעות. אבל טעות אמיצה.', 'לא זה. המנעול כמעט צחק.']
+};
+const order = {}, lastPicked = {};
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pick(key) {
+  const pool = POOLS[key] || POOLS.fallback; key = POOLS[key] ? key : 'fallback';
+  if (!order[key] || !order[key].length) {
+    order[key] = shuffle([...pool.keys()]);
+    if (pool.length > 1 && order[key][order[key].length - 1] === lastPicked[key]) order[key].unshift(order[key].pop());
+  }
+  const i = order[key].pop(); lastPicked[key] = i; return pool[i];
+}
+
+/* ====================== החדרים ====================== */
+const lit = () => S.f.power ? 0 : 0.96;
+const lockMaster = () => has('masterKey') ? null : 'הדלת נעולה. חור המנעול גדול ומפואר — של מפתח מאסטר.';
+const ROOMS = {
+  courtyard: {
+    name: 'החצר המרכזית', floor: 'grass', dark: () => 0.5,
+    doors: [
+      { x: 0, y: 110, w: 24, h: 60, to: 'homeroom', sx: 880, sy: 290, label: 'כיתת י״ב 2' },
+      { x: 0, y: 270, w: 24, h: 60, to: 'lab', sx: 880, sy: 290, label: 'מעבדת המדעים' },
+      { x: 0, y: 430, w: 24, h: 60, to: 'music', sx: 880, sy: 290, label: 'חדר המוזיקה', lock: () => has('silverKey') ? null : 'חדר המוזיקה נעול. על הדלת מצויר תו ♪, ולידו חור מנעול קטן וכסוף.' },
+      { x: 936, y: 140, w: 24, h: 60, to: 'library', sx: 80, sy: 290, label: 'הספרייה' },
+      { x: 936, y: 380, w: 24, h: 60, to: 'secretariat', sx: 80, sy: 300, label: 'המזכירות', lock: () => S.f.power ? null : 'המזכירות נעולה במנעול חשמלי. בלי חשמל הוא לא זז מילימטר.' },
+      { x: 220, y: 576, w: 80, h: 24, to: 'gym', sx: 140, sy: 80, label: 'אולם הספורט' },
+      { x: 640, y: 576, w: 60, h: 24, to: 'basement', sx: 480, sy: 80, label: 'מרתף', lock: () => has('basementKey') ? null : 'דלת המרתף נעולה. שלט: ״כניסה לאב הבית בלבד״.' }
+    ],
+    props: [
+      { k: 'gate', x: 410, y: 0, w: 140, h: 34, wall: 1, id: 'gate' },
+      { k: 'alarm', x: 566, y: 4, w: 28, h: 34, wall: 1, id: 'alarm' },
+      { k: 'stone', x: 452, y: 268, w: 56, h: 40, solid: 1, id: 'stone' },
+      { k: 'tree', x: 230, y: 50, w: 60, h: 60, solid: 1 }, { k: 'tree', x: 670, y: 50, w: 60, h: 60, solid: 1 },
+      { k: 'tree', x: 380, y: 470, w: 56, h: 56, solid: 1 }, { k: 'tree', x: 530, y: 470, w: 56, h: 56, solid: 1 },
+      { k: 'bench', x: 300, y: 160, w: 90, h: 26, solid: 1 }, { k: 'bench', x: 570, y: 160, w: 90, h: 26, solid: 1 },
+      { k: 'bin', x: 400, y: 162, w: 22, h: 22, solid: 1 },
+      { k: 'lamp', x: 300, y: 300, w: 16, h: 16, solid: 1 }, { k: 'lamp', x: 650, y: 300, w: 16, h: 16, solid: 1 },
+      { k: 'bike', x: 760, y: 500, w: 100, h: 24, solid: 1 },
+      { k: 'bench', x: 740, y: 250, w: 26, h: 90, solid: 1, vert: 1 }
+    ]
+  },
+  library: {
+    name: 'הספרייה הישנה', floor: 'wood', dark: () => 0.97,
+    doors: [{ x: 0, y: 260, w: 24, h: 60, to: 'courtyard', sx: 880, sy: 170, label: 'לחצר' }],
+    props: [
+      { k: 'shelf', x: 40, y: 24, w: 250, h: 34, solid: 1 }, { k: 'shelf', x: 330, y: 24, w: 260, h: 34, solid: 1 }, { k: 'shelf', x: 630, y: 24, w: 280, h: 34, solid: 1 },
+      { k: 'shelfV', x: 902, y: 90, w: 34, h: 200, solid: 1, m: 'shelf' }, { k: 'shelfV', x: 902, y: 340, w: 34, h: 210, solid: 1, m: 'shelf' },
+      { k: 'shelf', x: 440, y: 140, w: 320, h: 34, solid: 1 },
+      { k: 'shelf', x: 440, y: 240, w: 320, h: 34, solid: 1, id: 'yb' },
+      { k: 'libdesk', x: 140, y: 390, w: 180, h: 62, solid: 1, id: 'libdesk' },
+      { k: 'chair', x: 214, y: 458, w: 32, h: 28, solid: 1 },
+      { k: 'globe', x: 110, y: 130, w: 52, h: 52, solid: 1 },
+      { k: 'chair', x: 500, y: 366, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 600, y: 366, w: 30, h: 28, solid: 1 },
+      { k: 'table', x: 480, y: 400, w: 180, h: 64, solid: 1 },
+      { k: 'notebook', x: 590, y: 418, w: 30, h: 20 },
+      { k: 'chair', x: 500, y: 472, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 560, y: 472, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 620, y: 472, w: 30, h: 28, solid: 1 },
+      { k: 'bin', x: 340, y: 530, w: 22, h: 22, solid: 1 },
+      { k: 'bag', x: 720, y: 500, w: 22, h: 28, solid: 1 },
+      { k: 'cork', x: 600, y: 578, w: 120, h: 20, wall: 1 }
+    ]
+  },
+  secretariat: {
+    name: 'המזכירות וחדר המורים', floor: 'tile', dark: lit,
+    doors: [
+      { x: 0, y: 270, w: 24, h: 60, to: 'courtyard', sx: 880, sy: 410, label: 'לחצר' },
+      { x: 936, y: 420, w: 24, h: 60, to: 'principal', sx: 80, sy: 300, label: 'חדר המנהל', lock: lockMaster }
+    ],
+    props: [
+      { k: 'counter', x: 200, y: 70, w: 44, h: 230, solid: 1 },
+      { k: 'desk', x: 370, y: 50, w: 120, h: 52, solid: 1, pc: 1, m: 'pc' }, { k: 'desk', x: 540, y: 50, w: 120, h: 52, solid: 1, pc: 1 },
+      { k: 'chair', x: 415, y: 108, w: 30, h: 26, solid: 1 }, { k: 'chair', x: 585, y: 108, w: 30, h: 26, solid: 1 },
+      { k: 'archive', x: 740, y: 26, w: 150, h: 46, solid: 1, id: 'archive' },
+      { k: 'chair', x: 430, y: 266, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 515, y: 266, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 600, y: 266, w: 30, h: 28, solid: 1 },
+      { k: 'table', x: 400, y: 300, w: 260, h: 90, solid: 1 },
+      { k: 'chair', x: 430, y: 396, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 515, y: 396, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 600, y: 396, w: 30, h: 28, solid: 1 },
+      { k: 'coffee', x: 890, y: 110, w: 36, h: 40, solid: 1 },
+      { k: 'fridge', x: 888, y: 200, w: 42, h: 52, solid: 1 },
+      { k: 'sofa', x: 70, y: 470, w: 170, h: 56, solid: 1 },
+      { k: 'plant', x: 40, y: 40, w: 36, h: 36, solid: 1 },
+      { k: 'cork', x: 270, y: 2, w: 90, h: 24, wall: 1 },
+      { k: 'bin', x: 320, y: 530, w: 22, h: 22, solid: 1 }
+    ]
+  },
+  principal: {
+    name: 'חדר המנהל', floor: 'carpet', dark: lit,
+    doors: [{ x: 0, y: 270, w: 24, h: 60, to: 'secretariat', sx: 880, sy: 450, label: 'למזכירות' }],
+    props: [
+      { k: 'portrait', x: 430, y: 0, w: 90, h: 40, wall: 1, id: 'portrait' },
+      { k: 'diploma', x: 640, y: 2, w: 60, h: 26, wall: 1 },
+      { k: 'chair', x: 495, y: 190, w: 40, h: 34, solid: 1, boss: 1 },
+      { k: 'desk', x: 400, y: 232, w: 220, h: 80, solid: 1, big: 1, m: 'bigdesk' },
+      { k: 'chair', x: 440, y: 322, w: 32, h: 28, solid: 1 }, { k: 'chair', x: 560, y: 322, w: 32, h: 28, solid: 1 },
+      { k: 'shelf', x: 780, y: 24, w: 140, h: 34, solid: 1 },
+      { k: 'flag', x: 880, y: 480, w: 30, h: 60, solid: 1 },
+      { k: 'plant', x: 40, y: 500, w: 40, h: 40, solid: 1 },
+      { k: 'sofa', x: 120, y: 40, w: 180, h: 50, solid: 1 },
+      { k: 'window', x: 400, y: 576, w: 120, h: 24, wall: 1 }
+    ]
+  },
+  homeroom: {
+    name: 'כיתת האם – י״ב 2', floor: 'tile', dark: lit,
+    doors: [{ x: 936, y: 260, w: 24, h: 60, to: 'courtyard', sx: 80, sy: 140, label: 'לחצר' }],
+    props: (() => {
+      const p = [
+        { k: 'board', x: 250, y: 0, w: 420, h: 36, wall: 1, id: 'board' },
+        { k: 'clock', x: 760, y: 2, w: 32, h: 32, wall: 1, id: 'clock' },
+        { k: 'ac', x: 90, y: 4, w: 100, h: 22, wall: 1 },
+        { k: 'chair', x: 450, y: 40, w: 30, h: 24, solid: 1 },
+        { k: 'tdesk', x: 380, y: 72, w: 170, h: 52, solid: 1, id: 'tdesk' },
+        { k: 'window', x: 0, y: 200, w: 24, h: 80, wall: 1 }, { k: 'window', x: 0, y: 380, w: 24, h: 80, wall: 1 },
+        { k: 'bin', x: 890, y: 530, w: 22, h: 22, solid: 1 },
+        { k: 'bag', x: 770, y: 500, w: 22, h: 28, solid: 1 },
+        { k: 'cork', x: 560, y: 578, w: 120, h: 20, wall: 1 }
+      ];
+      for (const c of [110, 280, 450, 620]) for (const r of [170, 290, 410]) p.push({ k: 'sdesk', x: c, y: r, w: 102, h: 70, solid: 1 });
+      p.push({ k: 'notebook', x: 312, y: 318, w: 24, h: 14 });
+      return p;
+    })()
+  },
+  lab: {
+    name: 'מעבדת המדעים', floor: 'labtile', dark: lit,
+    doors: [{ x: 936, y: 260, w: 24, h: 60, to: 'courtyard', sx: 80, sy: 300, label: 'לחצר' }],
+    props: [
+      { k: 'periodic', x: 330, y: 0, w: 230, h: 36, wall: 1, id: 'periodic' },
+      { k: 'sink', x: 40, y: 26, w: 120, h: 52, solid: 1, id: 'sink' },
+      { k: 'labbench', x: 240, y: 150, w: 320, h: 46, solid: 1, m: 'micro' },
+      { k: 'stool', x: 270, y: 204, w: 24, h: 24, solid: 1 }, { k: 'stool', x: 380, y: 204, w: 24, h: 24, solid: 1 }, { k: 'stool', x: 490, y: 204, w: 24, h: 24, solid: 1 },
+      { k: 'station', x: 240, y: 330, w: 320, h: 50, solid: 1, id: 'station' },
+      { k: 'stool', x: 270, y: 388, w: 24, h: 24, solid: 1 }, { k: 'stool', x: 380, y: 388, w: 24, h: 24, solid: 1 }, { k: 'stool', x: 490, y: 388, w: 24, h: 24, solid: 1 },
+      { k: 'hood', x: 620, y: 24, w: 150, h: 50, solid: 1 },
+      { k: 'shower', x: 40, y: 480, w: 52, h: 52, solid: 1 },
+      { k: 'skeleton', x: 740, y: 440, w: 44, h: 80, solid: 1 },
+      { k: 'chem', x: 160, y: 540, w: 220, h: 36, solid: 1 },
+      { k: 'window', x: 0, y: 220, w: 24, h: 90, wall: 1 }
+    ]
+  },
+  music: {
+    name: 'חדר המוזיקה', floor: 'wood', dark: lit,
+    doors: [{ x: 936, y: 260, w: 24, h: 60, to: 'courtyard', sx: 80, sy: 460, label: 'לחצר' }],
+    props: [
+      { k: 'piano', x: 300, y: 160, w: 230, h: 180, solid: 1, id: 'piano' },
+      { k: 'pbench', x: 380, y: 350, w: 76, h: 26, solid: 1, id: 'piano' },
+      { k: 'stand', x: 590, y: 210, w: 44, h: 40, solid: 1, id: 'stand' },
+      { k: 'chair', x: 150, y: 430, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 230, y: 460, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 320, y: 480, w: 30, h: 28, solid: 1 },
+      { k: 'chair', x: 410, y: 480, w: 30, h: 28, solid: 1 }, { k: 'chair', x: 500, y: 460, w: 30, h: 28, solid: 1 },
+      { k: 'drums', x: 660, y: 420, w: 130, h: 96, solid: 1 },
+      { k: 'guitar', x: 700, y: 2, w: 60, h: 26, wall: 1 },
+      { k: 'speaker', x: 40, y: 40, w: 44, h: 54, solid: 1 }, { k: 'speaker', x: 40, y: 480, w: 44, h: 54, solid: 1 },
+      { k: 'cork', x: 420, y: 2, w: 120, h: 24, wall: 1 }
+    ]
+  },
+  gym: {
+    name: 'אולם הספורט וחדרי ההלבשה', floor: 'gym', dark: lit,
+    doors: [
+      { x: 100, y: 0, w: 80, h: 24, to: 'courtyard', sx: 260, sy: 540, label: 'לחצר' },
+      { x: 850, y: 576, w: 44, h: 24, to: 'secret', sx: 480, sy: 200, hidden: 1 }
+    ],
+    zone: { x: 640, y: 506, w: 296, h: 70 },
+    props: [
+      { k: 'court', x: 40, y: 170, w: 560, h: 390, nonclick: 1 },
+      { k: 'trophy', x: 240, y: 24, w: 104, h: 120, solid: 1, id: 'trophy' },
+      { k: 'scoreboard', x: 420, y: 0, w: 180, h: 44, wall: 1, id: 'scoreboard' },
+      { k: 'photo', x: 640, y: 2, w: 70, h: 32, wall: 1, id: 'photo' },
+      { k: 'hoop', x: 24, y: 335, w: 26, h: 60, solid: 1 },
+      { k: 'balls', x: 360, y: 520, w: 90, h: 34, solid: 1 },
+      { k: 'lockers', x: 660, y: 200, w: 220, h: 36, solid: 1, from: 1, n: 11 },
+      { k: 'bench', x: 680, y: 272, w: 180, h: 22, solid: 1 },
+      { k: 'lockers', x: 640, y: 330, w: 240, h: 36, solid: 1, from: 12, n: 12 },
+      { k: 'bench', x: 680, y: 410, w: 180, h: 22, solid: 1 },
+      { k: 'lockers', x: 640, y: 470, w: 240, h: 36, solid: 1, from: 24, n: 12 },
+      { k: 'wallseg', x: 600, y: 470, w: 40, h: 106, solid: 1 }
+    ]
+  },
+  secret: {
+    name: 'החדרון הסודי', floor: 'concrete', wallC: '#121212', dark: () => 0.985,
+    bounds: { x1: 330, y1: 150, x2: 630, y2: 450 },
+    doors: [{ x: 455, y: 126, w: 50, h: 24, to: 'gym', sx: 866, sy: 545, label: 'חזרה' }],
+    props: [
+      { k: 'web', x: 330, y: 150, w: 54, h: 54, nonsolid: 1 }, { k: 'web', x: 576, y: 150, w: 54, h: 54 },
+      { k: 'crate', x: 342, y: 220, w: 44, h: 44, solid: 1 },
+      { k: 'rust', x: 372, y: 328, w: 36, h: 117, solid: 1, num: 59, id: 'rust' },
+      { k: 'rust', x: 432, y: 328, w: 36, h: 117, solid: 1, num: 42, id: 'rust' },
+      { k: 'rust', x: 492, y: 328, w: 36, h: 117, solid: 1, num: 12, id: 'rust' },
+      { k: 'rust', x: 552, y: 328, w: 36, h: 117, solid: 1, num: 14, id: 'rust' }
+    ]
+  },
+  basement: {
+    name: 'המרתף וחדר הדוודים', floor: 'concrete', dark: () => 0.97,
+    doors: [{ x: 440, y: 0, w: 80, h: 24, to: 'courtyard', sx: 670, sy: 540, label: 'לחצר' }],
+    props: [
+      { k: 'pipes', x: 24, y: 24, w: 912, h: 14 },
+      { k: 'panel', x: 890, y: 230, w: 46, h: 100, solid: 1, id: 'panel' },
+      { k: 'boiler', x: 110, y: 110, w: 100, h: 100, solid: 1 }, { k: 'boiler', x: 110, y: 330, w: 100, h: 100, solid: 1 },
+      { k: 'crate', x: 660, y: 360, w: 44, h: 44, solid: 1 }, { k: 'crate', x: 640, y: 420, w: 60, h: 60, solid: 1 }, { k: 'crate', x: 710, y: 450, w: 60, h: 60, solid: 1 },
+      { k: 'olddesks', x: 360, y: 390, w: 150, h: 64, solid: 1 },
+      { k: 'mop', x: 780, y: 110, w: 32, h: 32, solid: 1 },
+      { k: 'chair', x: 540, y: 300, w: 30, h: 28, solid: 1 }
+    ]
+  }
+};
+const room = () => ROOMS[S.room];
+const bounds = () => room().bounds || B0;
+
+/* ====================== ציור ====================== */
+function rr(c, x, y, w, h, r, f, s, lw) {
+  c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+  if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = lw || 1; c.stroke(); }
+}
+function circ(c, x, y, r, f, s, lw) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = lw || 1; c.stroke(); } }
+function shade(c, p, k) { c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(p.x + p.w / 2, p.y + p.h + 1, p.w / 2 + 2, k || 6, 0, 0, 7); c.fill(); }
+function hash(n) { n = Math.sin(n * 12.9898) * 43758.5453; return n - Math.floor(n); }
+const BOOKC = ['#7f1d1d', '#1e3a8a', '#14532d', '#78350f', '#4c1d95', '#334155', '#9a3412', '#0f766e', '#a16207'];
+function txt(c, s, x, y, size, color, weight, align) { c.font = `${weight || 600} ${size}px "Segoe UI",Arial`; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText(s, x, y); }
+
+const DRAW = {
+  shelf(c, p) {
+    shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 3, '#4a2a12', '#24130a', 2);
+    for (let i = 0, x = p.x + 4; x < p.x + p.w - 8; i++) { const w = 5 + Math.floor(hash(p.x + i * 7) * 5), hh = p.h - 10 - Math.floor(hash(p.y + i) * 6); rr(c, x, p.y + p.h - 5 - hh, w, hh, 1, BOOKC[Math.floor(hash(i + p.x) * BOOKC.length)]); x += w + 1; }
+    if (p.id === 'yb' && !S.solved[1]) { rr(c, p.x + 236, p.y + 10, 9, p.h + 2, 1, '#991b1b', '#450a0a'); }
+  },
+  shelfV(c, p) {
+    rr(c, p.x, p.y, p.w, p.h, 3, '#4a2a12', '#24130a', 2);
+    for (let i = 0, y = p.y + 4; y < p.y + p.h - 8; i++) { const h = 5 + Math.floor(hash(p.y + i * 3) * 5), ww = p.w - 10 - Math.floor(hash(i + p.x) * 6); rr(c, p.x + p.w - 5 - ww, y, ww, h, 1, BOOKC[Math.floor(hash(i * 3 + p.y) * BOOKC.length)]); y += h + 1; }
+  },
+  table(c, p) { shade(c, p); rr(c, p.x, p.y, p.w, p.h, 4, '#8a5a2b', '#3f2410', 2); rr(c, p.x + 4, p.y + 3, p.w - 8, 4, 2, 'rgba(255,255,255,.12)'); },
+  chair(c, p) {
+    shade(c, p, 4);
+    if (p.boss) { rr(c, p.x, p.y, p.w, p.h, 8, '#111827', '#000', 1.5); rr(c, p.x + 4, p.y + 3, p.w - 8, 10, 4, '#374151'); return; }
+    rr(c, p.x, p.y + 6, p.w, p.h - 6, 4, '#254e7a', '#0f2238', 1.2); rr(c, p.x + 2, p.y, p.w - 4, 8, 3, '#1e3a5f', '#0f2238', 1);
+  },
+  bin(c, p) { shade(c, p, 3); circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2, '#4b5563', '#1f2937', 2); circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 4, '#1f2937'); },
+  bag(c, p) { shade(c, p, 3); rr(c, p.x, p.y, p.w, p.h, 6, '#1e40af', '#0b1a4d', 1.5); rr(c, p.x + 4, p.y + p.h - 11, p.w - 8, 7, 2, '#1d4ed8'); },
+  cork(c, p) { rr(c, p.x, p.y, p.w, p.h, 2, '#a0703c', '#5c3a17', 2); for (let i = 0; i < 4; i++) rr(c, p.x + 6 + i * (p.w - 12) / 4, p.y + 4, (p.w - 12) / 4 - 4, p.h - 8, 1, ['#fef3c7', '#dbeafe', '#fce7f3', '#dcfce7'][i]); },
+  board(c, p) {
+    rr(c, p.x, p.y, p.w, p.h, 2, '#6b4a2a'); rr(c, p.x + 5, p.y + 4, p.w - 10, p.h - 8, 1, '#1f4d36');
+    if (S.f.boardWiped) txt(c, '12:20', p.x + p.w / 2, p.y + p.h / 2, 20, '#f1f5f9', 500);
+    else { c.fillStyle = 'rgba(241,245,249,.22)'; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(p.x + 30 + i * 44, p.y + 18 + (i % 2) * 4, 26, 7, .2, 0, 7); c.fill(); } }
+    rr(c, p.x + 20, p.y + p.h - 4, p.w - 40, 4, 1, '#9ca3af');
+  },
+  clock(c, p) {
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, r = p.w / 2; circ(c, cx, cy, r, '#f8fafc', '#334155', 2.5);
+    const hh = S.clk.h % 12, mm = S.clk.m, a1 = (hh + mm / 60) / 12 * Math.PI * 2 - Math.PI / 2, a2 = mm / 60 * Math.PI * 2 - Math.PI / 2;
+    c.strokeStyle = '#111'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a1) * r * .5, cy + Math.sin(a1) * r * .5); c.stroke();
+    c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a2) * r * .8, cy + Math.sin(a2) * r * .8); c.stroke();
+  },
+  ac(c, p) { rr(c, p.x, p.y, p.w, p.h, 4, '#e5e7eb', '#9ca3af', 1.5); for (let i = 0; i < 4; i++) { c.fillStyle = '#9ca3af'; c.fillRect(p.x + 8, p.y + 8 + i * 3, p.w - 16, 1); } },
+  tdesk(c, p) {
+    shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, '#7c4a1e', '#3f2410', 2); rr(c, p.x + 8, p.y + p.h - 16, 40, 10, 2, S.f.clockSet ? '#2b1608' : '#5c3412', '#3f2410');
+    rr(c, p.x + p.w - 48, p.y + p.h - 16, 40, 10, 2, S.solved[7] ? '#2b1608' : '#5c3412', '#3f2410');
+    rr(c, p.x + 70, p.y + 8, 30, 20, 1, '#f3ecd7');
+  },
+  sdesk(c, p) { if (IMG.desk.complete) c.drawImage(IMG.desk, p.x, p.y, p.w, p.h); },
+  window(c, p) { rr(c, p.x, p.y, p.w, p.h, 2, '#16233f', '#475569', 2); c.strokeStyle = '#64748b'; c.lineWidth = 1.5; if (p.w > p.h) for (let x = p.x + 12; x < p.x + p.w; x += 14) { c.beginPath(); c.moveTo(x, p.y); c.lineTo(x, p.y + p.h); c.stroke(); } else for (let y = p.y + 12; y < p.y + p.h; y += 14) { c.beginPath(); c.moveTo(p.x, y); c.lineTo(p.x + p.w, y); c.stroke(); } },
+  notebook(c, p) { rr(c, p.x, p.y, p.w, p.h, 1, '#e0e7ff', '#6366f1', 1); c.strokeStyle = '#a5b4fc'; c.lineWidth = .8; for (let y = p.y + 4; y < p.y + p.h; y += 4) { c.beginPath(); c.moveTo(p.x + 3, y); c.lineTo(p.x + p.w - 3, y); c.stroke(); } },
+  globe(c, p) { shade(c, p, 5); const cx = p.x + p.w / 2, cy = p.y + p.h / 2; circ(c, cx, cy, p.w / 2, '#1d4ed8', '#78350f', 3); c.fillStyle = '#15803d'; c.beginPath(); c.ellipse(cx - 6, cy - 5, 10, 7, .4, 0, 7); c.fill(); c.beginPath(); c.ellipse(cx + 9, cy + 8, 7, 5, -.3, 0, 7); c.fill(); },
+  libdesk(c, p) {
+    shade(c, p); rr(c, p.x, p.y, p.w, p.h, 4, '#6b3f1d', '#2f1a0a', 2.5); rr(c, p.x + 4, p.y + 4, p.w - 8, 5, 2, 'rgba(255,255,255,.1)');
+    rr(c, p.x + 16, p.y + 16, 34, 24, 1, '#f3ecd7'); rr(c, p.x + 20, p.y + 20, 26, 2, 0, '#9ca3af'); rr(c, p.x + 20, p.y + 26, 20, 2, 0, '#9ca3af');
+    circ(c, p.x + p.w - 26, p.y + 22, 10, '#14532d', '#052e16', 2);
+    if (!S.f.flashTaken) { rr(c, p.x + 86, p.y + 26, 30, 10, 3, '#27272a', '#000', 1); rr(c, p.x + 112, p.y + 24, 8, 14, 2, '#52525b'); }
+    rr(c, p.x + 60, p.y + p.h - 14, 50, 9, 2, S.solved[2] ? '#2b1608' : '#4a2a12', '#2f1a0a');
+  },
+  counter(c, p) { shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, '#6b5b4b', '#2e261e', 2); circ(c, p.x + p.w / 2, p.y + 30, 6, '#fbbf24', '#92400e'); rr(c, p.x + 8, p.y + 70, p.w - 16, 40, 1, '#f3f4f6'); },
+  desk(c, p) {
+    shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, p.big ? '#5b3415' : '#8a5a2b', '#2f1a0a', 2);
+    if (p.pc) { rr(c, p.x + p.w / 2 - 20, p.y + 6, 40, 28, 3, '#d6d3c4', '#78716c', 1.5); rr(c, p.x + p.w / 2 - 15, p.y + 10, 30, 18, 1, '#0f172a'); }
+    if (p.big) { rr(c, p.x + 20, p.y + 16, 50, 34, 1, '#f3ecd7'); circ(c, p.x + p.w - 40, p.y + 30, 9, '#e5e7eb', '#6b7280'); }
+  },
+  archive(c, p) { shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, '#6b7280', '#374151', 2); for (let i = 0; i < 4; i++) { rr(c, p.x + 6 + i * 36, p.y + 8, 32, p.h - 16, 2, '#9ca3af', '#4b5563'); rr(c, p.x + 16 + i * 36, p.y + p.h / 2 - 2, 12, 4, 1, '#374151'); } },
+  coffee(c, p) { shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 4, '#1f2937', '#000', 2); circ(c, p.x + p.w / 2, p.y + 14, 5, '#ef4444'); rr(c, p.x + 10, p.y + 24, p.w - 20, 10, 2, '#6b7280'); },
+  fridge(c, p) { shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 4, '#f1f5f9', '#94a3b8', 2); rr(c, p.x + p.w - 10, p.y + 8, 3, 16, 1, '#94a3b8'); },
+  sofa(c, p) { shade(c, p); rr(c, p.x, p.y, p.w, p.h, 10, '#7c2d12', '#431407', 2); rr(c, p.x + 8, p.y + 14, p.w / 2 - 12, p.h - 22, 6, '#9a3412'); rr(c, p.x + p.w / 2 + 4, p.y + 14, p.w / 2 - 12, p.h - 22, 6, '#9a3412'); },
+  plant(c, p) { shade(c, p, 4); circ(c, p.x + p.w / 2, p.y + p.h / 2 + 4, p.w / 2 - 6, '#92400e'); for (let i = 0; i < 6; i++) circ(c, p.x + p.w / 2 + Math.cos(i) * 9, p.y + p.h / 2 + Math.sin(i) * 9 - 2, 8, i % 2 ? '#15803d' : '#166534'); },
+  portrait(c, p) {
+    if (S.f.portraitMoved) {
+      rr(c, p.x + 22, p.y + 4, 46, 34, 3, '#374151', '#111827', 2); circ(c, p.x + 45, p.y + 21, 9, '#6b7280', '#111', 2); circ(c, p.x + 45, p.y + 21, 2, '#111');
+      const x = p.x + 80; rr(c, x, p.y + 2, p.w - 10, p.h - 4, 2, '#b8860b', '#5c4305', 2); rr(c, x + 6, p.y + 7, p.w - 22, p.h - 14, 1, '#3f3a2a');
+      return;
+    }
+    c.save(); c.translate(p.x + p.w / 2, p.y + p.h / 2); c.rotate(.035);
+    rr(c, -p.w / 2, -p.h / 2 + 2, p.w, p.h - 4, 2, '#b8860b', '#5c4305', 2); rr(c, -p.w / 2 + 6, -p.h / 2 + 7, p.w - 12, p.h - 14, 1, '#3f3a2a');
+    circ(c, 0, -3, 7, '#d6b38a'); rr(c, -11, 5, 22, 9, 3, '#1f2937'); c.restore();
+  },
+  diploma(c, p) { rr(c, p.x, p.y, p.w, p.h, 1, '#1f2937'); rr(c, p.x + 4, p.y + 4, p.w - 8, p.h - 8, 1, '#fef9c3'); },
+  flag(c, p) { rr(c, p.x + 4, p.y, 4, p.h, 1, '#a3a3a3'); rr(c, p.x + 8, p.y + 2, p.w, p.h / 2.2, 1, '#f8fafc', '#93c5fd'); rr(c, p.x + 8, p.y + 6, p.w, 3, 0, '#2563eb'); rr(c, p.x + 8, p.y + p.h / 2.2 - 7, p.w, 3, 0, '#2563eb'); },
+  periodic(c, p) {
+    rr(c, p.x, p.y, p.w, p.h, 2, '#f8fafc', '#94a3b8', 1.5); const cols = 18, cw = (p.w - 8) / cols, chh = (p.h - 8) / 4;
+    for (let r = 0; r < 4; r++) for (let k = 0; k < cols; k++) { if (r === 0 && k > 0 && k < 17) continue; if ((r === 1 || r === 2) && k > 1 && k < 12) continue; c.fillStyle = ['#fca5a5', '#fdba74', '#86efac', '#93c5fd', '#c4b5fd'][(k + r) % 5]; c.fillRect(p.x + 4 + k * cw, p.y + 4 + r * chh, cw - 1, chh - 1); }
+  },
+  sink(c, p) {
+    shade(c, p); rr(c, p.x, p.y, p.w, p.h, 4, '#9ca3af', '#4b5563', 2); c.fillStyle = '#6b7280'; c.beginPath(); c.ellipse(p.x + p.w / 2, p.y + p.h / 2 + 2, p.w / 3, p.h / 3, 0, 0, 7); c.fill();
+    rr(c, p.x + p.w / 2 - 3, p.y + 2, 6, 14, 2, '#d1d5db');
+    if (!has('sponge') && !S.f.boardWiped) rr(c, p.x + p.w - 26, p.y + 10, 18, 12, 2, '#facc15', '#a16207');
+  },
+  labbench(c, p) {
+    shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, '#374151', '#111827', 2);
+    for (const dx of [40, 150, 260]) { rr(c, p.x + dx, p.y + 10, 14, 24, 3, '#e5e7eb', '#6b7280'); circ(c, p.x + dx + 7, p.y + 12, 5, '#111827'); }
+    rr(c, p.x + 90, p.y + 12, 30, 20, 1, '#f3ecd7');
+  },
+  station(c, p) {
+    shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, '#374151', '#111827', 2); rr(c, p.x + 30, p.y + 10, 90, 16, 2, '#78350f');
+    ['#60a5fa', '#f87171', '#a3e635', '#e5e7eb', '#fbbf24'].forEach((col, i) => rr(c, p.x + 36 + i * 17, p.y + 6, 8, 26, 3, col, '#1f2937'));
+    rr(c, p.x + 160, p.y + 8, 30, 34, 4, 'rgba(147,197,253,.35)', '#93c5fd', 2); rr(c, p.x + 164, p.y + 18, 22, 10, 1, '#fff'); txt(c, 'Mg', p.x + 175, p.y + 23, 9, '#111', 800);
+    rr(c, p.x + 220, p.y + 14, 70, 22, 2, '#1f2937', '#4b5563');
+  },
+  stool(c, p) { shade(c, p, 3); circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2, '#1f2937', '#000', 1.5); },
+  hood(c, p) { shade(c, p); rr(c, p.x, p.y, p.w, p.h, 3, '#9ca3af', '#4b5563', 2); rr(c, p.x + 8, p.y + 8, p.w - 16, p.h - 20, 2, 'rgba(186,230,253,.4)', '#64748b'); },
+  shower(c, p) { circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2, 'rgba(250,204,21,.25)', '#facc15', 3); circ(c, p.x + p.w / 2, p.y + p.h / 2, 8, '#16a34a'); },
+  skeleton(c, p) {
+    shade(c, p, 4); const cx = p.x + p.w / 2; circ(c, cx, p.y + 10, 9, '#f5f5f4', '#a8a29e'); circ(c, cx - 3, p.y + 9, 2, '#111'); circ(c, cx + 3, p.y + 9, 2, '#111');
+    c.strokeStyle = '#f5f5f4'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, p.y + 19); c.lineTo(cx, p.y + 52); for (let i = 0; i < 4; i++) { c.moveTo(cx - 11, p.y + 26 + i * 6); c.lineTo(cx + 11, p.y + 26 + i * 6); } c.moveTo(cx, p.y + 52); c.lineTo(cx - 9, p.y + 78); c.moveTo(cx, p.y + 52); c.lineTo(cx + 9, p.y + 78); c.stroke();
+  },
+  chem(c, p) { rr(c, p.x, p.y, p.w, p.h, 2, '#4a2a12', '#24130a', 2); for (let i = 0; i < 12; i++) rr(c, p.x + 8 + i * 17, p.y + 6, 10, p.h - 12, 3, ['#a7f3d0', '#fde68a', '#fecaca', '#bfdbfe', '#ddd6fe'][i % 5], '#1f2937'); },
+  piano(c, p) {
+    shade(c, p, 10); c.fillStyle = '#0a0a0a'; c.strokeStyle = '#3f3f46'; c.lineWidth = 2; c.beginPath();
+    c.moveTo(p.x, p.y + p.h - 34); c.lineTo(p.x, p.y + 30); c.quadraticCurveTo(p.x, p.y, p.x + 40, p.y); c.lineTo(p.x + 120, p.y);
+    c.quadraticCurveTo(p.x + p.w, p.y + 10, p.x + p.w - 20, p.y + 80); c.quadraticCurveTo(p.x + p.w - 40, p.y + 120, p.x + p.w, p.y + p.h - 34); c.closePath(); c.fill(); c.stroke();
+    rr(c, p.x + 12, p.y + 14, p.w - 70, 8, 2, 'rgba(255,255,255,.12)');
+    const ky = p.y + p.h - 34; rr(c, p.x, ky, p.w, 34, 2, '#fafafa', '#111', 1.5);
+    for (let i = 1; i < 20; i++) { c.fillStyle = '#9ca3af'; c.fillRect(p.x + i * p.w / 20, ky, 1, 34); }
+    for (let i = 0; i < 20; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) rr(c, p.x + (i + 1) * p.w / 20 - 3.5, ky, 7, 20, 1, '#111');
+  },
+  pbench(c, p) { shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 4, '#18181b', '#000', 1.5); if (S.solved[8]) rr(c, p.x + 6, p.y + 4, p.w - 12, 6, 1, '#3f3f46'); },
+  stand(c, p) { c.strokeStyle = '#6b7280'; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x + p.w / 2, p.y + 18); c.lineTo(p.x + p.w / 2, p.y + p.h); c.stroke(); rr(c, p.x, p.y, p.w, 22, 2, '#374151'); rr(c, p.x + 5, p.y + 3, p.w - 10, 16, 1, '#f8fafc'); },
+  drums(c, p) { shade(c, p, 8); circ(c, p.x + 65, p.y + 58, 30, '#b91c1c', '#e5e7eb', 3); circ(c, p.x + 26, p.y + 34, 18, '#b91c1c', '#e5e7eb', 2); circ(c, p.x + 104, p.y + 34, 18, '#b91c1c', '#e5e7eb', 2); circ(c, p.x + 20, p.y + 78, 14, '#ca8a04', '#854d0e', 2); circ(c, p.x + 112, p.y + 80, 14, '#ca8a04', '#854d0e', 2); },
+  guitar(c, p) { circ(c, p.x + 14, p.y + 14, 11, '#b45309', '#451a03', 2); circ(c, p.x + 14, p.y + 14, 3, '#111'); rr(c, p.x + 22, p.y + 11, p.w - 22, 6, 1, '#451a03'); },
+  speaker(c, p) { shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 4, '#18181b', '#000', 2); circ(c, p.x + p.w / 2, p.y + p.h / 2 + 6, 12, '#3f3f46', '#000'); circ(c, p.x + p.w / 2, p.y + 12, 5, '#3f3f46'); },
+  court(c, p) {
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3; c.strokeRect(p.x, p.y, p.w, p.h);
+    c.beginPath(); c.arc(p.x + p.w / 2, p.y + p.h / 2, 50, 0, 7); c.stroke(); c.beginPath(); c.moveTo(p.x + p.w / 2, p.y); c.lineTo(p.x + p.w / 2, p.y + p.h); c.stroke();
+    c.beginPath(); c.arc(p.x, p.y + p.h / 2, 120, -Math.PI / 2, Math.PI / 2); c.stroke(); c.fillStyle = 'rgba(234,88,12,.35)'; c.fillRect(p.x, p.y + p.h / 2 - 50, 110, 100);
+  },
+  trophy(c, p) { shade(c, p, 6); if (IMG.trophy.complete) c.drawImage(IMG.trophy, p.x, p.y, p.w, p.h); },
+  scoreboard(c, p) {
+    rr(c, p.x, p.y, p.w, p.h, 4, '#0a0a0a', '#3f3f46', 3);
+    if (S.f.power) { c.shadowColor = '#f59e0b'; c.shadowBlur = 10; txt(c, 'A-B-G-E-C', p.x + p.w / 2, p.y + p.h / 2 + 1, 22, '#fbbf24', 800); c.shadowBlur = 0; }
+    else txt(c, '- - - - -', p.x + p.w / 2, p.y + p.h / 2, 18, '#292524', 800);
+  },
+  photo(c, p) { rr(c, p.x, p.y, p.w, p.h, 1, '#1c1917', '#78716c', 2); for (let i = 0; i < 5; i++) { circ(c, p.x + 10 + i * 12.5, p.y + 12, 4, '#d6b38a'); rr(c, p.x + 6 + i * 12.5, p.y + 17, 9, 10, 2, i === 2 ? '#dc2626' : '#2563eb'); } },
+  hoop(c, p) { rr(c, p.x, p.y, 8, p.h, 1, '#f8fafc', '#94a3b8'); circ(c, p.x + 17, p.y + p.h / 2, 9, null, '#ea580c', 3); },
+  balls(c, p) { shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 4, '#374151', '#111827', 2); for (let i = 0; i < 5; i++) circ(c, p.x + 11 + i * 17, p.y + p.h / 2, 8, '#ea580c', '#7c2d12', 1.5); },
+  lockers(c, p) {
+    shade(c, p, 4); const cw = p.w / p.n;
+    for (let i = 0; i < p.n; i++) { const x = p.x + i * cw; rr(c, x, p.y, cw - 1, p.h, 1, '#475569', '#1e293b', 1.2); for (let v = 0; v < 3; v++) c.fillRect(x + 4, p.y + 5 + v * 3, cw - 9, 1); txt(c, String(p.from + i), x + cw / 2, p.y + p.h - 9, 8, '#cbd5e1', 700); }
+  },
+  bench(c, p) { shade(c, p, 3); rr(c, p.x, p.y, p.w, p.h, 3, '#92400e', '#451a03', 1.5); c.fillStyle = 'rgba(0,0,0,.25)'; if (p.vert) c.fillRect(p.x + p.w / 2, p.y + 3, 1, p.h - 6); else c.fillRect(p.x + 3, p.y + p.h / 2, p.w - 6, 1); },
+  wallseg(c, p) { rr(c, p.x, p.y, p.w, p.h, 0, '#3a3f4b', '#1f232b', 2); },
+  rust(c, p) { shade(c, p, 4); const im = IMG.rust[p.num]; if (im && im.complete) c.drawImage(im, p.x, p.y, p.w, p.h); },
+  web(c, p) { c.strokeStyle = 'rgba(229,231,235,.45)'; c.lineWidth = 1; const ox = p.x < 400 ? p.x : p.x + p.w, oy = p.y, s = p.x < 400 ? 1 : -1; for (let i = 0; i < 5; i++) { const a = i * Math.PI / 8; c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + s * Math.cos(a) * p.w, oy + Math.sin(a) * p.h); c.stroke(); } for (let r = 12; r < p.w; r += 12) { c.beginPath(); c.arc(ox, oy, r, s > 0 ? 0 : Math.PI / 2, s > 0 ? Math.PI / 2 : Math.PI); c.stroke(); } },
+  crate(c, p) { shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 2, '#a16207', '#422006', 2); c.strokeStyle = '#713f12'; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x + 4, p.y + 4); c.lineTo(p.x + p.w - 4, p.y + p.h - 4); c.moveTo(p.x + p.w - 4, p.y + 4); c.lineTo(p.x + 4, p.y + p.h - 4); c.stroke(); },
+  panel(c, p) {
+    shade(c, p, 4); rr(c, p.x, p.y, p.w, p.h, 3, '#52525b', '#18181b', 2.5); txt(c, '⚡', p.x + p.w / 2, p.y + 20, 18, '#facc15');
+    if (!S.f.panelOpen) for (const [dx, dy] of [[6, 6], [p.w - 6, 6], [6, p.h - 6], [p.w - 6, p.h - 6]]) circ(c, p.x + dx, p.y + dy, 2.5, '#a1a1aa');
+    circ(c, p.x + p.w / 2, p.y + p.h - 22, 6, S.f.power ? '#22c55e' : '#7f1d1d', '#000');
+  },
+  boiler(c, p) { shade(c, p, 8); circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2, '#b45309', '#451a03', 3); circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 14, '#92400e'); circ(c, p.x + p.w / 2 + 20, p.y + p.h / 2 - 18, 9, '#f5f5f4', '#111', 2); },
+  pipes(c, p) { rr(c, p.x, p.y, p.w, 6, 3, '#71717a'); rr(c, p.x, p.y + 8, p.w, 5, 2, '#57534e'); for (let x = p.x + 60; x < p.x + p.w; x += 120) rr(c, x, p.y - 1, 8, 15, 1, '#3f3f46'); },
+  olddesks(c, p) { shade(c, p); rr(c, p.x, p.y + 10, p.w, p.h - 10, 2, '#78350f', '#2f1a0a', 2); rr(c, p.x + 14, p.y, p.w - 40, p.h - 20, 2, '#92400e', '#2f1a0a', 2); rr(c, p.x + 30, p.y + 20, 50, 28, 2, '#a16207', '#2f1a0a', 1.5); },
+  mop(c, p) { circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2, '#1d4ed8', '#1e3a8a', 2); circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 5, '#4b5536'); rr(c, p.x + p.w / 2 - 1, p.y - 12, 3, 22, 1, '#a16207'); },
+  gate(c, p) {
+    rr(c, p.x, p.y, p.w, p.h, 2, '#1f2937', '#000', 2); c.strokeStyle = '#9ca3af'; c.lineWidth = 3; for (let x = p.x + 8; x < p.x + p.w; x += 12) { c.beginPath(); c.moveTo(x, p.y + 2); c.lineTo(x, p.y + p.h - 2); c.stroke(); }
+    if (!S.f.gateOpen) { c.strokeStyle = '#d4d4d8'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(p.x + p.w / 2 - 25 + i * 10, p.y + p.h / 2, 6, 4, 0, 0, 7); c.stroke(); } rr(c, p.x + p.w / 2 - 7, p.y + p.h / 2 + 2, 14, 12, 2, '#ca8a04', '#713f12'); }
+  },
+  alarm(c, p) { rr(c, p.x, p.y, p.w, p.h, 3, '#e5e7eb', '#4b5563', 2); const on = !S.f.alarmOff, blink = Math.floor(performance.now() / 500) % 2; circ(c, p.x + p.w / 2, p.y + 10, 5, on ? (blink ? '#ef4444' : '#7f1d1d') : '#22c55e'); rr(c, p.x + 6, p.y + 20, p.w - 12, 3, 1, '#111'); },
+  stone(c, p) { shade(c, p, 5); rr(c, p.x, p.y, p.w, p.h, 6, '#78716c', '#44403c', 2); txt(c, '1964', p.x + p.w / 2, p.y + p.h / 2 + 2, 11, '#d6d3d1', 700); },
+  tree(c, p) { shade(c, p, 10); const cx = p.x + p.w / 2, cy = p.y + p.h / 2; for (let i = 0; i < 7; i++) circ(c, cx + Math.cos(i * .9) * 14, cy + Math.sin(i * .9) * 14, 18, i % 2 ? '#14532d' : '#166534'); circ(c, cx, cy, 16, '#15803d'); },
+  lamp(c, p) { circ(c, p.x + p.w / 2, p.y + p.h / 2, p.w / 2, '#52525b', '#18181b', 2); circ(c, p.x + p.w / 2, p.y + p.h / 2, 3, '#a1a1aa'); },
+  bike(c, p) { c.strokeStyle = '#9ca3af'; c.lineWidth = 2.5; for (let x = p.x + 6; x < p.x + p.w; x += 16) { c.beginPath(); c.arc(x + 6, p.y + p.h / 2, 7, Math.PI, 0); c.stroke(); } rr(c, p.x, p.y + p.h - 5, p.w, 4, 1, '#6b7280'); }
+};
+
+function drawFloor(c) {
+  const rm = room(), b = bounds(), t = rm.floor;
+  c.fillStyle = rm.wallC || '#3a3f4b'; c.fillRect(0, 0, W, H);
+  c.save(); c.beginPath(); c.rect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1); c.clip();
+  const bw = b.x2 - b.x1, bh = b.y2 - b.y1;
+  if (t === 'wood' || t === 'gym') {
+    c.fillStyle = t === 'gym' ? '#b07a45' : '#6b4a2b'; c.fillRect(b.x1, b.y1, bw, bh); c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1;
+    for (let y = b.y1, r = 0; y < b.y2; y += 22, r++) { c.beginPath(); c.moveTo(b.x1, y); c.lineTo(b.x2, y); c.stroke(); for (let x = b.x1 + (r % 3) * 50; x < b.x2; x += 150) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 22); c.stroke(); } }
+  } else if (t === 'tile' || t === 'labtile') {
+    const a = t === 'tile' ? ['#8b8b84', '#7a7a74'] : ['#c7cdd4', '#b5bcc5'];
+    for (let y = b.y1; y < b.y2; y += 40) for (let x = b.x1; x < b.x2; x += 40) { c.fillStyle = a[((x + y) / 40) % 2 ? 1 : 0]; c.fillRect(x, y, 40, 40); }
+  } else if (t === 'carpet') {
+    c.fillStyle = '#3b2f55'; c.fillRect(b.x1, b.y1, bw, bh); c.strokeStyle = 'rgba(251,191,36,.25)'; c.lineWidth = 3; c.strokeRect(b.x1 + 60, b.y1 + 60, bw - 120, bh - 120);
+  } else if (t === 'concrete') {
+    c.fillStyle = '#4a4946'; c.fillRect(b.x1, b.y1, bw, bh); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2;
+    for (let i = 0; i < 9; i++) { const x = b.x1 + hash(i) * bw, y = b.y1 + hash(i + 9) * bh; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 30 - hash(i + 3) * 60, y + 25); c.lineTo(x + 50 - hash(i + 4) * 70, y + 50); c.stroke(); }
+  } else if (t === 'grass') {
+    c.fillStyle = '#1e3a1e'; c.fillRect(b.x1, b.y1, bw, bh);
+    c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 160; i++) c.fillRect(b.x1 + hash(i * 1.3) * bw, b.y1 + hash(i * 2.7) * bh, 3, 3);
+    c.fillStyle = '#56534e'; c.fillRect(b.x1, 260, bw, 70); c.fillRect(440, b.y1, 80, bh); c.fillRect(b.x1, 110, 120, 60); c.fillRect(b.x1, 430, 120, 60); c.fillRect(820, 140, 120, 60); c.fillRect(820, 380, 120, 60); c.fillRect(220, 470, 80, 110); c.fillRect(640, 470, 60, 110);
+    c.strokeStyle = 'rgba(0,0,0,.2)'; for (let x = b.x1; x < b.x2; x += 30) { c.beginPath(); c.moveTo(x, 260); c.lineTo(x, 330); c.stroke(); }
+  }
+  c.restore();
+  c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 3; c.strokeRect(b.x1, b.y1, bw, bh);
+  if (S.room === 'courtyard') {
+    c.fillStyle = '#26303d'; c.fillRect(0, 0, W, WALL); for (let x = 6; x < W; x += 30) rr(c, x, 2, 6, 20, 1, '#4b5563');
+    c.save(); c.fillStyle = '#3a3f4b'; c.fillRect(0, WALL, WALL, H); c.fillRect(W - WALL, WALL, WALL, H); c.fillRect(0, H - WALL, W, WALL); c.restore();
+    c.save(); c.translate(12, 380); c.rotate(-Math.PI / 2); txt(c, 'בניין א׳ — אגף הלימודים', 0, 0, 12, '#cbd5e1'); c.restore();
+    c.save(); c.translate(W - 12, 290); c.rotate(Math.PI / 2); txt(c, 'בניין ב׳ — ספרייה והנהלה', 0, 0, 12, '#cbd5e1'); c.restore();
+    txt(c, 'בניין ג׳ — ספורט ותחזוקה', 470, H - 12, 12, '#cbd5e1');
+  }
+  for (const d of rm.doors) drawDoor(c, d);
+}
+function doorSide(d) { const b = bounds(); if (d.x + d.w <= b.x1 + 1) return 'L'; if (d.x >= b.x2 - 1) return 'R'; if (d.y + d.h <= b.y1 + 1) return 'T'; return 'B'; }
+function drawDoor(c, d) {
+  if (d.hidden) { rr(c, d.x, d.y, d.w, d.h, 0, '#050505'); return; }
+  const locked = d.lock && d.lock();
+  rr(c, d.x, d.y, d.w, d.h, 2, locked ? '#5b3415' : '#2b1a0c', '#140b04', 2);
+  const s = doorSide(d); c.fillStyle = '#d4a017';
+  if (s === 'L' || s === 'R') c.fillRect(d.x + d.w / 2 - 2, d.y + d.h / 2 - 2, 4, 4); else c.fillRect(d.x + d.w / 2 - 2, d.y + d.h / 2 - 2, 4, 4);
+}
+function drawSigns(c) {
+  for (const d of room().doors) {
+    if (d.hidden || !d.label) continue; const s = doorSide(d); let x = d.x + d.w / 2, y = d.y + d.h / 2;
+    if (s === 'L') x = d.x + d.w + 44; if (s === 'R') x = d.x - 44; if (s === 'T') y = d.y + d.h + 12; if (s === 'B') y = d.y - 12;
+    c.font = '600 11px "Segoe UI",Arial'; const w = c.measureText(d.label).width + 12;
+    rr(c, x - w / 2, y - 8, w, 16, 3, 'rgba(6,78,59,.92)', '#34d399', 1); txt(c, d.label, x, y + 1, 11, '#ecfdf5');
+  }
+}
+function drawPlayer(c) {
+  const x = S.x, y = S.y, bob = moving ? Math.sin(performance.now() / 90) * 1.5 : 0;
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(x, y + 12, 12, 5, 0, 0, 7); c.fill();
+  rr(c, x - 6, y + 4 + bob, 5, 9, 2, '#1e293b'); rr(c, x + 1, y + 4 - bob, 5, 9, 2, '#1e293b');
+  rr(c, x - 10, y - 9, 20, 17, 6, '#7c3aed', '#3b0764', 1.5);
+  circ(c, x, y - 15, 8.5, '#f1c27d', '#a16207', 1);
+  c.fillStyle = '#3b2412'; c.beginPath(); c.arc(x, y - 17, 9, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  const fx = Math.cos(S.dir) * 3.5, fy = Math.sin(S.dir) * 2.5;
+  if (Math.sin(S.dir) > -0.5) { circ(c, x - 3 + fx, y - 14 + fy, 1.4, '#111'); circ(c, x + 3 + fx, y - 14 + fy, 1.4, '#111'); }
+}
+function aimAngle() { if (mouseAim) return Math.atan2(mouseAim.y - S.y, mouseAim.x - S.x); return S.dir; }
+function render() {
+  const rm = room(); ctx.setTransform(DPR, 0, 0, DPR, -camX * DPR, -camY * DPR);
+  ctx.clearRect(camX, camY, VW, VH); drawFloor(ctx);
+  const props = rm.props, floorP = props.filter(p => p.nonclick || p.wall), rest = props.filter(p => !(p.nonclick || p.wall));
+  for (const p of floorP) DRAW[p.k] && DRAW[p.k](ctx, p);
+  const list = rest.map(p => ({ p, y: p.y + p.h + (p.k === 'notebook' ? 60 : 0) })); list.push({ player: 1, y: S.y + 12 }); list.sort((a, b) => a.y - b.y);
+  for (const o of list) o.player ? drawPlayer(ctx) : (DRAW[o.p.k] && DRAW[o.p.k](ctx, o.p));
+  if (rm.zone && !inRect(S.x, S.y, rm.zone, 0)) { ctx.fillStyle = 'rgba(8,6,4,.9)'; ctx.fillRect(rm.zone.x, rm.zone.y, rm.zone.w, rm.zone.h + 24); }
+  const a = rm.dark();
+  if (a > 0) {
+    dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, dark.width, dark.height);
+    dctx.fillStyle = `rgba(2,3,10,${a})`; dctx.fillRect(0, 0, dark.width, dark.height);
+    dctx.setTransform(DPR, 0, 0, DPR, -camX * DPR, -camY * DPR); dctx.globalCompositeOperation = 'destination-out';
+    let g = dctx.createRadialGradient(S.x, S.y, 0, S.x, S.y, LIGHT_R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.55, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g; dctx.beginPath(); dctx.arc(S.x, S.y, LIGHT_R, 0, 7); dctx.fill();
+    if (flashOn()) {
+      const ang = aimAngle(); g = dctx.createRadialGradient(S.x, S.y, 10, S.x, S.y, BEAM_L); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.75, 'rgba(0,0,0,.92)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      dctx.fillStyle = g; dctx.beginPath(); dctx.moveTo(S.x, S.y); dctx.arc(S.x, S.y, BEAM_L, ang - BEAM_A, ang + BEAM_A); dctx.closePath(); dctx.fill();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dark, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, -camX * DPR, -camY * DPR);
+    if (flashOn()) { const ang = aimAngle(); ctx.globalAlpha = .07; ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.moveTo(S.x, S.y); ctx.arc(S.x, S.y, BEAM_L, ang - BEAM_A, ang + BEAM_A); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  drawSigns(ctx);
+}
+
+/* ====================== תנועה ופגיעות ====================== */
+const keys = {}; let target = null, pending = null, pendingPt = null, moving = false, stuck = 0, mouseAim = null, lockCool = 0;
+function inRect(x, y, r, pad) { return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad; }
+function distRect(x, y, r) { const cx = Math.max(r.x, Math.min(x, r.x + r.w)), cy = Math.max(r.y, Math.min(y, r.y + r.h)); return Math.hypot(x - cx, y - cy); }
+function collides(x, y) {
+  const b = bounds(); if (x < b.x1 + R || x > b.x2 - R || y < b.y1 + R || y > b.y2 - R) return true;
+  for (const p of room().props) if (p.solid && distRect(x, y + 4, p) < R - 2) return true; return false;
+}
+function update(dt) {
+  S.t += dt;
+  let vx = 0, vy = 0;
+  if (keys.left) vx -= 1; if (keys.right) vx += 1; if (keys.up) vy -= 1; if (keys.down) vy += 1;
+  if (vx || vy) { target = null; pending = null; }
+  else if (target) { const dx = target.x - S.x, dy = target.y - S.y, d = Math.hypot(dx, dy); if (d < 4) target = null; else { vx = dx / d; vy = dy / d; } }
+  moving = !!(vx || vy);
+  if (moving) {
+    const l = Math.hypot(vx, vy); vx /= l; vy /= l; S.dir = Math.atan2(vy, vx);
+    const ox = S.x, oy = S.y, st = SPEED * dt;
+    if (!collides(S.x + vx * st, S.y)) S.x += vx * st; if (!collides(S.x, S.y + vy * st)) S.y += vy * st;
+    if (target && Math.hypot(S.x - ox, S.y - oy) < st * 0.15) { if (++stuck > 18) { target = null; if (pending) { pending = null; msg('לא מצליחים להגיע לשם מכאן. ננסה מכיוון אחר?'); } } } else stuck = 0;
+    checkDoors(vx, vy);
+  }
+  if (pending && distRect(S.x, S.y, pending) < REACH) { const p = pending; pending = null; target = null; interact(p, pendingPt); }
+  if (lockCool > 0) lockCool -= dt;
+  if (VW < W) camX = Math.max(0, Math.min(W - VW, S.x - VW / 2)); else camX = 0;
+}
+function checkDoors(vx, vy) {
+  for (const d of room().doors) {
+    if (distRect(S.x, S.y, d) > R + 3) continue; const s = doorSide(d);
+    const push = (s === 'L' && vx < -.2) || (s === 'R' && vx > .2) || (s === 'T' && vy < -.2) || (s === 'B' && vy > .2); if (!push) continue;
+    const lk = d.lock && d.lock();
+    if (lk) { if (lockCool <= 0) { msg(lk); sfx('bad'); lockCool = 2.5; } target = null; continue; }
+    go(d); return;
+  }
+}
+function go(d) {
+  S.room = d.to; S.x = d.sx; S.y = d.sy; target = null; pending = null; sfx('door');
+  const rm = room(); $('#roomName').textContent = '📍 ' + rm.name;
+  if (d.to === 'secret' && !S.f.secretFound) { S.f.secretFound = 1; clue('מאחורי לוקר 35 באולם הספורט יש חדרון סודי עם 4 לוקרים חלודים.'); msg('מעבר צר מאחורי הלוקר... חדרון סודי! ריח של חלודה ושל 1986.'); }
+  if (d.to === 'basement') S.f.basementSeen = 1;
+  if (d.to === 'courtyard' && !S.f.yardSeen) { S.f.yardSeen = 1; msg('החצר המרכזית. הירח מאיר קצת. השער הראשי נעול בשרשרת.'); }
+  save();
+}
+function flashOn() { return has('flashlight') && S.f.flashOn; }
+function isVisible(p) {
+  const a = room().dark(); if (a < 0.9) return true;
+  const d = distRect(S.x, S.y, p); if (d < LIGHT_R * .85) return true;
+  if (!flashOn()) return false; const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  if (Math.hypot(cx - S.x, cy - S.y) > BEAM_L * .95) return false;
+  let da = Math.atan2(cy - S.y, cx - S.x) - aimAngle(); da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.abs(da) < BEAM_A + .1;
+}
+function propAt(x, y) { const ps = room().props; for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; if (!p.nonclick && inRect(x, y, p, 3)) return p; } return null; }
+function toWorld(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * VW + camX, y: (e.clientY - r.top) / r.height * VH + camY }; }
+cv.addEventListener('pointerdown', e => {
+  unlockAudio(); const w = toWorld(e); if (e.pointerType === 'mouse') mouseAim = w;
+  const p = propAt(w.x, w.y);
+  if (p && isVisible(p)) { if (distRect(S.x, S.y, p) < REACH) interact(p, w); else { pending = p; pendingPt = w; const cx = Math.max(p.x, Math.min(S.x, p.x + p.w)), cy = Math.max(p.y, Math.min(S.y, p.y + p.h)); target = { x: cx, y: cy }; stuck = 0; } return; }
+  for (const d of room().doors) if (!d.hidden && inRect(w.x, w.y, d, 10)) { const s = doorSide(d); target = { x: d.x + d.w / 2 + (s === 'L' ? -20 : s === 'R' ? 20 : 0), y: d.y + d.h / 2 + (s === 'T' ? -20 : s === 'B' ? 20 : 0) }; pending = null; return; }
+  target = w; pending = null; stuck = 0;
+});
+cv.addEventListener('pointermove', e => { const w = toWorld(e); if (e.pointerType === 'mouse') { mouseAim = w; const p = propAt(w.x, w.y); cv.style.cursor = p && isVisible(p) ? 'pointer' : 'default'; } });
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', e => {
+  if (!$('#modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
+  if (!$('#intro').hidden || !$('#win').hidden) return;
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
+  if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { useNearest(); e.preventDefault(); }
+  if (e.code === 'KeyF') toggleFlash();
+});
+addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+function useNearest() { let best = null, bd = REACH; for (const p of room().props) { if (p.nonclick) continue; const d = distRect(S.x, S.y, p); if (d < bd) { bd = d; best = p; } } if (best) interact(best, null); else msg('אין פה שום דבר קרוב. אולי לזוז קצת?'); }
+document.querySelectorAll('#dpad [data-k]').forEach(b => {
+  const k = b.dataset.k, on = e => { e.preventDefault(); unlockAudio(); keys[k] = true; mouseAim = null; }, off = () => keys[k] = false;
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+});
+$('#bUse').addEventListener('click', useNearest);
+
+/* ====================== הודעות, סאונד ====================== */
+let msgT = 0;
+function msg(t) { const m = $('#msg'); m.textContent = t; m.classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('show'), Math.max(3200, t.length * 65)); }
+let AC = null;
+function unlockAudio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } }
+function tone(f, d, type, vol, delay) { if (!AC) return; const t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d); }
+function sfx(k) {
+  if (k === 'win') { [523, 659, 784, 1046].forEach((f, i) => tone(f, .25, 'triangle', .12, i * .09)); }
+  else if (k === 'bad') { tone(140, .25, 'sawtooth', .07); }
+  else if (k === 'door') { tone(90, .12, 'square', .04); }
+  else if (k === 'click') { tone(900, .04, 'square', .04); }
+  else if (k === 'item') { tone(660, .12, 'triangle', .1); tone(990, .15, 'triangle', .1, .08); }
+}
+
+/* ====================== מודאל ומנעולים ====================== */
+function modal(title, html) { $('#mt').textContent = title; $('#mb').innerHTML = html; $('#modal').hidden = false; for (const k in keys) keys[k] = false; }
+function closeModal() { $('#modal').hidden = true; save(); }
+$('#mx').addEventListener('click', closeModal);
+$('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
+const DIG = '0123456789'.split('');
+function mountLock(sel, n, chars, labels, answer, onOk, btnText) {
+  const host = $(sel); const vals = Array(n).fill(0);
+  const wrap = document.createElement('div'); wrap.className = 'dials';
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div'); d.className = 'dial';
+    d.innerHTML = (labels ? `<div class="lab">${labels[i]}</div>` : '') + `<button type="button" aria-label="למעלה">▲</button><div class="v">${chars[0]}</div><button type="button" aria-label="למטה">▼</button>`;
+    const [up, dn] = d.querySelectorAll('button'), v = d.querySelector('.v');
+    up.onclick = () => { vals[i] = (vals[i] + 1) % chars.length; v.textContent = chars[vals[i]]; sfx('click'); };
+    dn.onclick = () => { vals[i] = (vals[i] + chars.length - 1) % chars.length; v.textContent = chars[vals[i]]; sfx('click'); };
+    wrap.appendChild(d);
+  }
+  host.appendChild(wrap);
+  const b = document.createElement('div'); b.className = 'center'; b.innerHTML = `<button class="go" type="button">${btnText || 'לפתוח'}</button>`; host.appendChild(b);
+  b.querySelector('button').onclick = () => {
+    const val = vals.map(i => chars[i]).join('');
+    if (val === answer) onOk(); else { wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); sfx('bad'); msg(pick('wrong')); }
+  };
+}
+
+/* ====================== אינטראקציות ====================== */
+function interact(p, pt) {
+  if (p.id && ACT[p.id]) return ACT[p.id](p, pt);
+  if (p.k === 'lockers') {
+    const x = pt ? pt.x : S.x, i = Math.max(0, Math.min(p.n - 1, Math.floor((x - p.x) / (p.w / p.n)))), n = p.from + i;
+    if (n === 35) return msg('לוקר 35, האחרון בשורה האחרונה. מאחוריו נושבת רוח קרה...');
+    return msg(pick('lockers').replace('{n}', n));
+  }
+  msg(pick(p.m || p.k));
+}
+const ACT = {
+  yb() { if (S.solved[1]) return msg('מקום ריק במדף, איפה שהיה ספר המחזור. נשאר רק אבק בצורת ספר.'); openYearbook(); },
+  libdesk: openLibDesk,
+  stone() { S.f.stoneRead = 1; clue('אבן הייסוד בחצר: תיכון ״אופק״ נוסד ב-1964.'); msg('אבן ייסוד: ״תיכון אופק · נוסד בשנת 1964 · רואים רחוק״.'); },
+  trophy: openTrophy,
+  photo() { clue('בתמונת נבחרת הכדורסל: הקפטן לובש גופייה #14.'); msg('תמונת נבחרת הכדורסל, 1986. הקפטן במרכז, עם גופייה #14, מחייך כאילו הוא יודע משהו שאנחנו לא.'); },
+  scoreboard() {
+    if (!S.f.power) return msg('לוח התוצאות כבוי. אפילו השעון שלו ישן.');
+    S.f.sbSeen = 1; clue('לוח התוצאות באולם הספורט מראה: A-B-G-E-C');
+    modal('לוח התוצאות', `<div class="center"><div class="screen" style="width:auto;max-width:360px;color:#fbbf24;letter-spacing:6px">A-B-G-E-C</div><p>הלוח נדלק מעצמו כשהחשמל חזר. אין משחק, אין קבוצות. רק חמש אותיות.</p></div>`);
+  },
+  rust: openRust,
+  panel: openPanel,
+  sink() {
+    if (!has('sponge') && !S.f.boardWiped) { give('sponge'); sfx('item'); return msg('לקחתם ספוג לח מהכיור. הוא מטפטף על הנעליים. נהדר.'); }
+    msg('כיור. המים קרים. ממש קרים.');
+  },
+  board: openBoard,
+  clock: openClock,
+  tdesk: openTeacherDesk,
+  piano: openPiano,
+  stand() { clue('על עמוד התווים בחדר המוזיקה: ״מה שהלוח מראה קדימה — הפסנתר מנגן אחורה.״'); msg('על עמוד התווים כתוב בעיפרון: ״מה שהלוח מראה קדימה — הפסנתר מנגן אחורה.״'); },
+  periodic: openPeriodic,
+  station: openStation,
+  archive: openArchive,
+  portrait: openPortrait,
+  alarm() {
+    if (S.f.alarmOff) return msg('האזעקה מנוטרלת. הנורה ירוקה ושלווה.');
+    if (has('card')) { take('card'); S.f.alarmOff = 1; sfx('win'); save(); return msg('העברתם את הכרטיס בחריץ... ביפ! הנורה האדומה התחלפה בירוקה. האזעקה מנוטרלת.'); }
+    msg('תיבת אזעקה אלקטרונית. נורה אדומה מהבהבת, ויש בה חריץ לכרטיס.');
+  },
+  gate() {
+    if (!S.f.alarmOff) return msg(has('masterKey') ? 'רגע! אם השער ייפתח כשהאזעקה פעילה, כל השכונה תתעורר. קודם לנטרל את האזעקה.' : 'השער הראשי, נעול בשרשרת עבה ומנעול גדול. לידו תיבת אזעקה עם נורה אדומה.');
+    if (!has('masterKey')) return msg('האזעקה מנוטרלת, אבל המנעול על השרשרת עדיין סגור. נראה כמו מנעול של מפתח מאסטר.');
+    S.f.gateOpen = 1; solve(11); save(); win();
+  }
+};
+
+function openYearbook() {
+  if (!S.f.ybRead) { S.f.ybRead = 1; clue('ספר המחזור 1986: פרופ׳ אבנר ותלמידי י״ב 2 נעלמו באמצע ניסוי של גלי קול ואור סגול.'); }
+  let h = `<div class="book"><div class="cover">תיכון ״אופק״<br><b>ספר המחזור</b><br><span class="yr">1986</span></div>
+  <div class="page">פתק מקופל בין הדפים, בכתב יד רועד:<br><i>״פרופ׳ אבנר ותלמידי י״ב 2 נעלמו באמצע ניסוי של גלי קול ואור סגול. מאז, בכל שנה בחצות, השערים ננעלים. מי שמוצא את הפתק — אל תישארו כאן עד הבוקר.״</i></div></div>`;
+  if (!S.solved[1]) h += `<p>בכריכה האחורית תפור כיס קטן, נעול במנעול של 4 ספרות. על המנעול חרוט: <b>״קראו אותי מהסוף״</b>.</p><div id="lk"></div>`;
+  else if (S.f.inkRevealed) h += `<p>העמוד שהיה ריק:</p><div class="page blank revealed">1411</div>`;
+  else h += `<p>בסוף הספר יש עמוד אחד ריק לגמרי. מוזר — בספר מחזור אין עמודים ריקים.</p><div class="page blank">( ריק )</div>` + (has('ink') ? `<div class="center"><button class="go" id="useInk">למרוח את הדיו הזוהרת על העמוד</button></div>` : '');
+  modal('ספר מחזור ישן', h);
+  if (!S.solved[1]) mountLock('#lk', 4, DIG, null, '6891', () => {
+    solve(1); S.f.map = 1; give('yearbook'); updateHud(); closeModal();
+    msg('קליק! בכיס: מפה מקופלת של בית הספר ומחברת רמזים ישנה. ספר המחזור נכנס לתיק.');
+  });
+  const u = $('#useInk'); if (u) u.onclick = revealInk;
+}
+function revealInk() { take('ink'); S.f.inkRevealed = 1; clue('בדיו הסתרים על העמוד הריק בספר המחזור נחשף: 1411'); sfx('win'); save(); openYearbook(); }
+function openLibDesk() {
+  if (!S.f.eqSeen) { S.f.eqSeen = 1; clue('פתק על שולחן הספרן: 📚+📚+📚=24 · 📚+🕯️=13 · 🕯️×🔑−📚=17'); }
+  let h = S.f.flashTaken ? '' : `<p>🔦 פנס ישן מונח על השולחן. <button class="go alt" id="take" type="button">לקחת</button></p>`;
+  h += `<div class="paper" dir="ltr"><div>📚 + 📚 + 📚 = 24</div><div>📚 + 🕯️ = 13</div><div>🕯️ × 🔑 − 📚 = 17</div></div>`;
+  h += S.solved[2] ? '<p>המגירה פתוחה וריקה.</p>' : '<p>מגירה נעולה במנעול של 3 ספרות. מעל כל ספרה מצויר סמל.</p><div id="lk"></div>';
+  modal('שולחן הספרן', h);
+  const t = $('#take'); if (t) t.onclick = () => { S.f.flashTaken = 1; give('flashEmpty'); sfx('item'); msg('לקחתם את הפנס. לחצתם על הכפתור... כלום. אין בו סוללות.'); openLibDesk(); };
+  if (!S.solved[2]) mountLock('#lk', 3, DIG, ['📚', '🕯️', '🔑'], '855', () => { solve(2); give('batteries'); closeModal(); msg('המגירה נפתחה: שתי סוללות! (רמז: בתיק לוחצים על פריט ואז על פריט אחר כדי לשלב.)'); });
+}
+function openTrophy() {
+  clue('בארון הגביעים: 4, 7, 12, 19, 28, ?');
+  let h = `<div class="svgbig">${svgDoc('86 85 132 152', ERZ_TROPHY + TROPHY_EXTRA, 200)}</div><p class="center">שלטים קטנים מתחת לגביעים:</p><div class="plaques"><span>4</span><span>7</span><span>12</span><span>19</span><span>28</span><span>?</span></div>`;
+  h += S.solved[3] ? '<p>דלת הזכוכית פתוחה. הגביע הגדול ריק.</p>' : '<p>על דלת הזכוכית מנעול קטן של 2 ספרות.</p><div id="lk"></div>';
+  modal('ארון הגביעים', h);
+  if (!S.solved[3]) mountLock('#lk', 2, DIG, null, '39', () => { solve(3); give('lockerKey'); closeModal(); msg('דלת הזכוכית נפתחה. בתוך הגביע הגדול: מפתח לוקר ישן. אין עליו מספר. לאיזה לוקר הוא שייך?'); });
+}
+function openRust(p) {
+  if (p.num !== 14) {
+    if (has('lockerKey')) return msg('ניסיתם את המפתח. הוא לא נכנס. הלוקר הזה נעול כבר 40 שנה ומתכוון להמשיך.');
+    return msg(['לוקר חלוד. המספר כמעט מחוק. נעול.', 'לוקר חלוד. משהו בפנים מקשקש. אולי עכבר. אולי לא.', 'לוקר חלוד. דפקתם, ונפל עליכם פתית חלודה. סבבה.'][p.num % 3]);
+  }
+  if (S.solved[4]) return msg('לוקר 14 פתוח וריק. רק ריח של חלודה.');
+  if (!has('lockerKey')) return msg('לוקר חלוד עם חור מנעול, ומתחתיו מנעול ספרות קטן. נעול.');
+  modal('לוקר חלוד', `<div class="svgbig">${svgDoc('376 143 28 90', ERZ_LOCKER(14), 90)}</div><p>המפתח נכנס ומסתובב! אבל יש גם מנעול ספרות קטן. שרוט על הדלת: <b>״מאז שנוסדנו״</b>.</p><div id="lk"></div>`);
+  mountLock('#lk', 4, DIG, null, '1964', () => { solve(4); take('lockerKey'); give('screwdriver'); give('basementKey'); closeModal(); msg('הלוקר נפתח בחריקה! בפנים: מברג פיליפס ומפתח עם תווית ״מרתף״.'); });
+}
+const SWITCHES = [{ n: 'A', v: 50, a: 5 }, { n: 'B', v: 80, a: 8 }, { n: 'C', v: 90, a: 12 }, { n: 'D', v: 70, a: 10 }, { n: 'E', v: 40, a: 7 }];
+function openPanel() {
+  if (S.f.power) return msg('ארון החשמל מזמזם בשביעות רצון. הנורה ירוקה.');
+  if (!has('screwdriver')) return msg('ארון החשמל הראשי. המכסה מוברג בארבעה ברגי פיליפס.');
+  const first = !S.f.panelOpen; S.f.panelOpen = 1; clue('על ארון החשמל: צריך 220V ו-25A בדיוק.');
+  const on = S.f.sw || (S.f.sw = [0, 0, 0, 0, 0]);
+  modal('ארון החשמל הראשי', `${first ? '<p>פתחתם את ארבעת הברגים עם המברג. המכסה נפל ברעש.</p>' : ''}<p>מדבקה צהובה: <b>״ניסוי י״ב 2 — 220V · 25A בדיוק!״</b> בוחרים מפסקים ומפעילים את המפסק הראשי.</p>
+  <div class="switches" id="sws"></div><div class="meters"><div class="meter" id="mv"></div><div class="meter" id="ma"></div></div><div class="center"><button class="go" id="main" type="button">להפעיל את המפסק הראשי</button></div>`);
+  const draw = () => {
+    $('#sws').innerHTML = SWITCHES.map((s, i) => `<button type="button" class="sw ${on[i] ? 'on' : ''}" data-i="${i}"><b>${s.n}</b><div class="knob"></div>${s.v}V · ${s.a}A</button>`).join('');
+    let v = 0, a = 0; SWITCHES.forEach((s, i) => { if (on[i]) { v += s.v; a += s.a; } });
+    $('#mv').innerHTML = `${v}V <small>/ 220</small>`; $('#ma').innerHTML = `${a}A <small>/ 25</small>`;
+    $('#sws').querySelectorAll('.sw').forEach(b => b.onclick = () => { on[+b.dataset.i] ^= 1; sfx('click'); draw(); });
+    return [v, a];
+  };
+  draw();
+  $('#main').onclick = () => {
+    const [v, a] = draw();
+    if (v === 220 && a === 25) { S.f.power = 1; solve(5); closeModal(); msg('ווווום! החשמל חזר! אורות נדלקים בכל בית הספר, ומרחוק נשמע ״קליק״ מכיוון המזכירות.'); }
+    else { sfx('bad'); msg(v === 220 ? 'המתח נכון, אבל הזרם לא. בזזזט! הפיוז קפץ (ואז חזר, למזלנו).' : 'בזזזט! הפיוזים קפצו. זה לא 220V בדיוק.'); }
+  };
+}
+function openBoard() {
+  if (!S.f.boardWiped) {
+    if (!has('sponge')) return msg('הלוח מלא כתמי גיר מרוחים. מתחת למריחות מסתתר משהו. צריך משהו רטוב.');
+    take('sponge'); S.f.boardWiped = 1; sfx('item'); clue('על הלוח בכיתת האם, אחרי הניגוב: 12:20'); save();
+  }
+  modal('הלוח הירוק', `<div class="board"><div class="t">12:20</div><div>השעה שבה הכול נעצר</div></div><p>ניגבתם את הלוח בספוג. הכתב הישן נחשף.</p>`);
+}
+function openClock() {
+  if (S.f.clockSet) return msg('שעון הקיר עומד על 12:20 ולא זז.');
+  modal('שעון הקיר', `<div class="center"><canvas id="clk" width="180" height="180"></canvas><div class="screen" id="clkd" style="width:160px"></div>
+  <div class="dials"><div class="dial"><div class="lab" style="font-size:15px">שעות</div><button type="button" id="hu">▲</button><button type="button" id="hd">▼</button></div><div class="dial"><div class="lab" style="font-size:15px">דקות</div><button type="button" id="mu">▲</button><button type="button" id="md">▼</button></div></div>
+  <button class="go" id="setc" type="button">לקבע את השעה</button></div>`);
+  const c = $('#clk').getContext('2d');
+  const draw = () => {
+    c.clearRect(0, 0, 180, 180); circ(c, 90, 90, 84, '#f8fafc', '#334155', 5);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.fillStyle = '#111'; c.fillRect(90 + Math.cos(a) * 70 - 2, 90 + Math.sin(a) * 70 - 2, 4, 4); }
+    const hh = S.clk.h % 12, mm = S.clk.m, a1 = (hh + mm / 60) / 12 * Math.PI * 2 - Math.PI / 2, a2 = mm / 60 * Math.PI * 2 - Math.PI / 2;
+    c.strokeStyle = '#111'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(90, 90); c.lineTo(90 + Math.cos(a1) * 42, 90 + Math.sin(a1) * 42); c.stroke();
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(90, 90); c.lineTo(90 + Math.cos(a2) * 66, 90 + Math.sin(a2) * 66); c.stroke();
+    $('#clkd').textContent = `${S.clk.h}:${String(S.clk.m).padStart(2, '0')}`;
+  };
+  draw();
+  $('#hu').onclick = () => { S.clk.h = S.clk.h % 12 + 1; sfx('click'); draw(); };
+  $('#hd').onclick = () => { S.clk.h = (S.clk.h + 10) % 12 + 1; sfx('click'); draw(); };
+  $('#mu').onclick = () => { S.clk.m = (S.clk.m + 5) % 60; sfx('click'); draw(); };
+  $('#md').onclick = () => { S.clk.m = (S.clk.m + 55) % 60; sfx('click'); draw(); };
+  $('#setc').onclick = () => {
+    if (S.clk.h === 12 && S.clk.m === 20) { S.f.clockSet = 1; sfx('win'); save(); closeModal(); msg('טיק... טיק... קליק! מאחוריכם, מגירה בשולחן המורה נפתחה מעצמה.'); }
+    else { sfx('bad'); msg('השעון מתקתק רגע ונעצר. כלום לא קרה.'); }
+  };
+}
+function openTeacherDesk() {
+  if (!S.f.seatSeen) { S.f.seatSeen = 1; clue('על שולחן המורה: 4 כיסאות. אבנר בקצה השמאלי, יובל בין אבנר לדני, שירה מימין לדני.'); }
+  let h = '<p><b>המגירה הימנית:</b> ';
+  if (!S.f.clockSet) h += 'סגורה, בלי ידית. מבפנים נשמע תקתוק.</p>';
+  else if (!S.solved[6]) h += `פתוחה! בפנים בקבוקון קטן. <button class="go alt" id="takeSol" type="button">לקחת</button></p>`;
+  else h += 'פתוחה וריקה.</p>';
+  h += '<p><b>המגירה השמאלית:</b> ';
+  if (S.solved[7]) h += 'פתוחה וריקה.</p>';
+  else h += `נעולה במנעול של 4 אותיות. על השולחן פתק:</p><div class="paper" style="font-size:18px">ארבעה כיסאות בשורה הראשונה.<br>אבנר יושב בקצה השמאלי.<br>יובל יושב בין אבנר לדני.<br>שירה יושבת מימין לדני.</div><p class="center">← משמאל לימין →</p><div id="lk"></div>`;
+  modal('שולחן המורה', h);
+  const t = $('#takeSol'); if (t) t.onclick = () => { solve(6); give('solution'); msg('לקחתם בקבוקון: ״תמיסת פיתוח שקופה״.'); openTeacherDesk(); };
+  if (!S.solved[7]) mountLock('#lk', 4, ['א', 'ב', 'ד', 'י', 'מ', 'ש'], null, 'אידש', () => { solve(7); give('silverKey'); closeModal(); msg('המנעול נפתח! בפנים: מפתח כסוף, ועל התווית מצויר תו מוזיקלי ♪.'); });
+}
+const WHITE = [['C', 261.63], ['D', 293.66], ['E', 329.63], ['F', 349.23], ['G', 392], ['A', 440], ['B', 493.88], ['C', 523.25]];
+const BLACK = [[0, 277.18], [1, 311.13], [3, 369.99], [4, 415.3], [5, 466.16]];
+function openPiano() {
+  unlockAudio();
+  if (S.solved[8]) return msg('פסנתר הכנף. ניגנתם משהו קטן. נשמע מצוין, אם מתעלמים מהזיופים.');
+  modal('פסנתר כנף', `<p>פסנתר כנף ישן. הקלידים עדיין עובדים.</p><div class="piano" id="pno"></div><div class="notes" id="nts"></div><div class="center"><button class="go alt" id="clr" type="button">מתחילים מחדש</button></div>`);
+  const pno = $('#pno'), seq = []; const ww = 100 / 8;
+  WHITE.forEach(([n, f], i) => { const k = document.createElement('div'); k.className = 'w'; k.style.left = (i * ww) + '%'; k.style.width = ww + '%'; k.textContent = n; k.onpointerdown = () => press(k, n, f); pno.appendChild(k); });
+  BLACK.forEach(([i, f]) => { const k = document.createElement('div'); k.className = 'b'; k.style.left = ((i + 1) * ww - ww * .3) + '%'; k.style.width = (ww * .6) + '%'; k.onpointerdown = () => press(k, null, f); pno.appendChild(k); });
+  function press(k, n, f) {
+    tone(f, .9, 'triangle', .18); k.classList.add('down'); setTimeout(() => k.classList.remove('down'), 160);
+    seq.push(n || '♯'); if (seq.length > 5) seq.shift(); $('#nts').textContent = seq.join(' ');
+    if (seq.join('') === 'CEGBA') { setTimeout(() => { solve(8); give('extract'); closeModal(); msg('המנגינה הסתיימה, ומכסה ספסל הפסנתר קפץ! בפנים: בקבוקון ״תמצית זרחנית צהובה״.'); }, 500); }
+  }
+  $('#clr').onclick = () => { seq.length = 0; $('#nts').textContent = ''; };
+}
+const ELEM = [[1, 'H', 'מימן'], [2, 'He', 'הליום'], [3, 'Li', 'ליתיום'], [4, 'Be', 'בריליום'], [5, 'B', 'בור'], [6, 'C', 'פחמן'], [7, 'N', 'חנקן'], [8, 'O', 'חמצן'], [9, 'F', 'פלואור'], [10, 'Ne', 'ניאון'], [11, 'Na', 'נתרן'], [12, 'Mg', 'מגנזיום'], [13, 'Al', 'אלומיניום'], [14, 'Si', 'צורן'], [15, 'P', 'זרחן'], [16, 'S', 'גופרית'], [17, 'Cl', 'כלור'], [18, 'Ar', 'ארגון'], [19, 'K', 'אשלגן'], [20, 'Ca', 'סידן']];
+function openPeriodic() { modal('הטבלה המחזורית (חלק עליון)', `<p>המספר הגדול הוא המספר האטומי של היסוד.</p><div class="ptable">${ELEM.map(e => `<div><b>${e[0]}</b>${e[1]}<br>${e[2]}</div>`).join('')}</div>`); }
+function openStation() {
+  if (!S.f.mgSeen) { S.f.mgSeen = 1; clue('בעמדת המבחנות: כוס מדידה עם תווית Mg.'); }
+  if (S.solved[9]) return msg('עמדת המבחנות. עוד מבעבע שם משהו סגלגל. לא נוגעים.');
+  if (!has('solution') && !has('extract')) return msg('עמדת מבחנות וכוס מדידה עם תווית ״Mg״. חסרים כאן הנוזלים המעניינים.');
+  const opts = [];
+  if (has('solution')) opts.push(['solution', '🧪', 'תמיסת פיתוח שקופה']);
+  if (has('extract')) opts.push(['extract', '🧴', 'תמצית זרחנית צהובה']);
+  opts.push(['water', '🚰', 'מי ברז'], ['vinegar', '🫙', 'חומץ']);
+  const chosen = new Set(); let ml = 1;
+  modal('עמדת המבחנות', `<p>בוחרים שני נוזלים, קובעים כמה מ״ל, ומערבבים בכוס המדידה.</p><div class="center"><div class="beaker"><div class="lab">Mg</div></div></div>
+  <div class="bottles" id="btl"></div><div class="dials"><div class="dial"><button type="button" id="mlu">▲</button><div class="v" id="mlv" style="width:80px">1</div><button type="button" id="mld">▼</button></div></div><p class="center">מ״ל</p>
+  <div class="center"><button class="go" id="mix" type="button">לערבב</button></div>`);
+  const draw = () => { $('#btl').innerHTML = opts.map(o => `<button type="button" class="bottle ${chosen.has(o[0]) ? 'sel' : ''}" data-id="${o[0]}"><span class="ic">${o[1]}</span>${o[2]}</button>`).join(''); $('#btl').querySelectorAll('.bottle').forEach(b => b.onclick = () => { const id = b.dataset.id; if (chosen.has(id)) chosen.delete(id); else { if (chosen.size >= 2) chosen.delete([...chosen][0]); chosen.add(id); } sfx('click'); draw(); }); $('#mlv').textContent = ml; };
+  draw();
+  $('#mlu').onclick = () => { ml = ml % 30 + 1; draw(); }; $('#mld').onclick = () => { ml = (ml + 28) % 30 + 1; draw(); };
+  $('#mix').onclick = () => {
+    if (chosen.size < 2) return msg('צריך לבחור שני נוזלים.');
+    if (chosen.has('vinegar')) { sfx('bad'); return msg('פששששש! ריח של סלט. זה בטוח לא היה הניסוי של פרופ׳ אבנר.'); }
+    if (chosen.has('water')) { sfx('bad'); return msg('ערבבתם... ויצא בעיקר מים. מאוד מרשים. ממש לא.'); }
+    if (ml !== 12) { sfx('bad'); return msg(`${ml} מ״ל: התערובת מבעבעת ונשארת אפורה. כנראה לא הכמות הנכונה.`); }
+    take('solution'); take('extract'); give('ink'); solve(9); closeModal(); msg('התערובת זוהרת בסגול! זו דיו סתרים. איפה ראינו עמוד ריק?');
+  };
+}
+function loToggle(a, i) { const r = i >> 2, c = i & 3;[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => { const y = r + dr, x = c + dc; if (y >= 0 && y < 4 && x >= 0 && x < 4) a[y * 4 + x] ^= 1; }); }
+function openArchive() {
+  if (S.solved[10]) return msg('ארון הארכיון. תיקים, תיקים, ועוד תיקים. המגירה שלכם כבר ריקה.');
+  if (!S.lo) { const a = Array(16).fill(0); do { a.fill(0); for (let k = 0; k < 9; k++) loToggle(a, Math.floor(Math.random() * 16)); } while (a.filter(Boolean).length < 4); S.lo0 = a.slice(); S.lo = a.slice(); save(); }
+  modal('ארון הארכיון', `<p>על מגירת הארכיון לוח של 16 נורות. מתחתיו שלט: <b>״כבו את כל האורות״</b>. כל לחיצה הופכת נורה ואת השכנות שלה (למעלה, למטה, ימינה, שמאלה).</p><div class="lo" id="lo"></div><div class="center"><button class="go alt" id="lor" type="button">להתחיל מחדש</button></div>`);
+  const draw = () => {
+    $('#lo').innerHTML = S.lo.map((v, i) => `<button type="button" class="${v ? 'on' : ''}" data-i="${i}" aria-label="נורה"></button>`).join('');
+    $('#lo').querySelectorAll('button').forEach(b => b.onclick = () => {
+      loToggle(S.lo, +b.dataset.i); sfx('click'); draw();
+      if (S.lo.every(v => !v)) { setTimeout(() => { solve(10); give('masterKey'); closeModal(); msg('כל הנורות כבו. המגירה נפתחה: מפתח מאסטר כבד ומפואר!'); }, 300); }
+    });
+  };
+  draw(); $('#lor').onclick = () => { S.lo = S.lo0.slice(); draw(); };
+}
+function openPortrait() {
+  if (!S.f.portraitMoved) { S.f.portraitMoved = 1; sfx('door'); save(); return msg('דיוקן המנהל תלוי קצת עקום. הזזתם אותו הצידה... ומאחוריו: כספת!'); }
+  if (S.f.safeOpen) return msg('הכספת פתוחה וריקה. המנהל בדיוקן נראה מאוכזב.');
+  let code = '';
+  modal('כספת', `<p>כספת קטנה בקיר, עם לוח מקשים.</p><div class="screen" id="scr"></div><div class="keypad" id="kp"></div>`);
+  const kp = $('#kp');
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'מחק', '0', 'OK'].forEach(k => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k; if (k.length > 1) b.style.fontSize = '16px';
+    b.onclick = () => {
+      sfx('click');
+      if (k === 'מחק') code = code.slice(0, -1);
+      else if (k === 'OK') { if (code === '1411') { S.f.safeOpen = 1; give('card'); closeModal(); msg('הכספת נפתחה! בפנים: כרטיס מגנטי ״אזעקה – שער ראשי״.'); return; } sfx('bad'); msg(pick('wrong')); code = ''; }
+      else if (code.length < 4) code += k;
+      $('#scr').textContent = code.padEnd(4, '·');
+    };
+    kp.appendChild(b);
+  });
+  $('#scr').textContent = '····';
+}
+
+/* ====================== תיק ====================== */
+let sel = null;
+function renderInv() {
+  const inv = $('#inv'); inv.innerHTML = '<span class="lbl">🎒 התיק:</span>';
+  if (!S.inv.length) inv.innerHTML += '<span class="lbl">ריק</span>';
+  for (const id of S.inv) { const it = ITEMS[id], b = document.createElement('button'); b.className = 'item' + (sel === id ? ' sel' : ''); b.type = 'button'; b.innerHTML = `<span class="ic">${it[0]}</span>${it[1]}`; b.onclick = () => clickItem(id); inv.appendChild(b); }
+  $('#bFlash').hidden = !has('flashlight'); $('#bFlash').classList.toggle('on', flashOn());
+}
+function clickItem(id) {
+  if (sel && sel !== id) { const a = sel; sel = null; combine(a, id); renderInv(); return; }
+  if (sel === id) { sel = null; renderInv(); return; }
+  if (id === 'yearbook') return openYearbook();
+  if (id === 'flashlight') return toggleFlash();
+  sel = id; renderInv(); msg(`${ITEMS[id][2]} (לשילוב: לחצו על פריט נוסף.)`);
+}
+function combine(a, b) {
+  const pair = [a, b].sort().join('+');
+  if (pair === 'batteries+flashEmpty') { take('batteries'); take('flashEmpty'); give('flashlight'); S.f.flashOn = 1; sfx('item'); save(); renderInv(); return msg('הכנסתם סוללות לפנס... קליק! יש אור! האלומה הולכת לאן שמכוונים.'); }
+  if (pair === 'extract+solution') return msg('אסור לערבב סתם ככה. צריך כמות מדויקת, ובמעבדה יש עמדת מבחנות.');
+  if (pair === 'ink+yearbook') return revealInk();
+  msg(`ניסיתם לחבר ״${ITEMS[a][1]}״ עם ״${ITEMS[b][1]}״. היקום אמר: לא.`);
+}
+function toggleFlash() { if (!has('flashlight')) return; S.f.flashOn = !S.f.flashOn; sfx('click'); renderInv(); save(); }
+$('#bFlash').onclick = toggleFlash;
+
+/* ====================== מפה ומחברת ====================== */
+function hint() {
+  const s = S.solved, f = S.f;
+  if (!has('flashlight')) { if (!f.flashTaken) return 'על שולחן הספרן מונח פנס. כדאי לקחת אותו.'; if (!s[2]) return 'המשוואות על שולחן הספרן: קודם מגלים כמה שווה 📚 (שלושה ספרים = 24). במנעול, מעל כל ספרה יש סמל.'; return 'בתיק: לוחצים על הפנס ואז על הסוללות.'; }
+  if (!s[3]) return 'באולם הספורט (בניין ג׳) יש ארון גביעים עם סדרת מספרים. בכמה גדל כל מספר?';
+  if (!s[4]) { if (!f.secretFound) return 'מפתח לוקר, אבל לאיזה? התמונה ליד ארון הגביעים רומזת על מספר. ואת הלוקר האחרון בשורה האחרונה כדאי להקיף.'; if (!f.stoneRead) return 'ללוקר החלוד יש מנעול ספרות: ״מאז שנוסדנו״. בחצר יש אבן ייסוד.'; return 'בחדרון הסודי: לוקר 14, המפתח, ושנת הייסוד מהאבן בחצר.'; }
+  if (!s[5]) return f.basementSeen ? 'בארון החשמל במרתף בוחרים מפסקים כך שיהיו 220V בדיוק ו-25A בדיוק.' : 'מפתח המרתף פותח את הדלת בבניין ג׳. ארון החשמל שם, והמברג פותח אותו.';
+  if (!s[6]) { if (!f.boardWiped) return has('sponge') ? 'עם הספוג הלח מנגבים את הלוח בכיתת האם.' : 'הלוח בכיתת האם מרוח. בכיור במעבדה יש משהו רטוב.'; if (!f.clockSet) return 'על הלוח נחשפה שעה. אולי לכוון אליה את שעון הקיר בכיתה?'; return 'שעון הקיר מכוון. המגירה הימנית בשולחן המורה נפתחה.'; }
+  if (!s[7]) return 'על שולחן המורה: סידור ישיבה. מתחילים מאבנר בקצה השמאלי. במנעול: האות הראשונה של כל שם, משמאל לימין.';
+  if (!s[8]) return f.sbSeen ? 'בפסנתר מנגנים את האותיות מלוח התוצאות, בסדר הפוך.' : 'לוח התוצאות באולם הספורט נדלק כשהחשמל חזר. הציצו בו, ואז לחדר המוזיקה.';
+  if (!s[9]) return 'בעמדת המבחנות במעבדה מערבבים את התמיסה והתמצית. כמה מ״ל? התווית על הכוס היא סמל של יסוד, והטבלה המחזורית יודעת את המספר שלו.';
+  if (!f.inkRevealed) return 'דיו סתרים חושפת כתב נסתר. בספר המחזור שבתיק יש עמוד ריק.';
+  if (!s[10]) return 'במזכירות, בארון הארכיון: כל לחיצה הופכת נורה ואת השכנות שלה. צריך לכבות את כולן.';
+  if (!has('card') && !f.alarmOff) return f.portraitMoved ? 'הקוד של הכספת בחדר המנהל נחשף בספר המחזור.' : 'בחדר המנהל, הדיוקן תלוי קצת עקום...';
+  if (!f.alarmOff) return 'תיבת האזעקה בחצר, ליד השער. יש בה חריץ לכרטיס.';
+  return 'האזעקה מנוטרלת. מפתח המאסטר פותח את המנעול בשער. החוצה!';
+}
+$('#bNote').onclick = () => {
+  modal('מחברת הרמזים', `<p><b>מה מצאנו עד עכשיו:</b></p><ul class="cl">${S.clues.map(c => `<li>${c}</li>`).join('') || '<li>עוד כלום.</li>'}</ul>
+  <div class="center"><button class="go alt" id="hb" type="button">💡 רמז לשלב הבא</button></div><div id="hx"></div>`);
+  $('#hb').onclick = () => { $('#hx').innerHTML = `<div class="hintbox">${hint()}</div>`; };
+};
+$('#bMap').onclick = () => {
+  const cur = S.room, cell = (id, x, y, w, h, label, locked) => {
+    if (id === 'secret' && !S.f.secretFound) return '';
+    const here = cur === id; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${here ? '#4c1d95' : '#1e293b'}" stroke="${here ? '#c4b5fd' : '#475569'}" stroke-width="2"/>
+    <text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle" font-size="13" fill="#e2e8f0">${label}${locked ? ' 🔒' : ''}${here ? ' ●' : ''}</text>`;
+  };
+  const yard = ROOMS.courtyard.doors, L = t => { const d = yard.find(x => x.to === t); return d && d.lock && d.lock(); };
+  const svg = `<svg viewBox="0 0 520 400" width="100%" style="max-width:520px;display:block;margin:auto" font-family="Segoe UI, Arial">
+    <text x="85" y="22" text-anchor="middle" font-size="13" fill="#94a3b8">בניין א׳</text><text x="435" y="22" text-anchor="middle" font-size="13" fill="#94a3b8">בניין ב׳</text><text x="260" y="392" text-anchor="middle" font-size="13" fill="#94a3b8">בניין ג׳</text>
+    ${cell('homeroom', 10, 34, 150, 60, 'כיתת י״ב 2')}${cell('lab', 10, 110, 150, 60, 'מעבדה')}${cell('music', 10, 186, 150, 60, 'מוזיקה', L('music'))}
+    ${cell('library', 360, 34, 150, 60, 'ספרייה')}${cell('secretariat', 360, 110, 150, 60, 'מזכירות', L('secretariat'))}${cell('principal', 360, 186, 150, 60, 'חדר המנהל', !has('masterKey') && !S.solved[11])}
+    ${cell('courtyard', 175, 34, 170, 212, 'החצר')}<text x="260" y="58" text-anchor="middle" font-size="12" fill="#fbbf24">השער הראשי ▲</text>
+    ${cell('gym', 60, 268, 200, 70, 'אולם ספורט')}${cell('secret', 120, 344, 80, 30, 'חדרון')}${cell('basement', 290, 268, 170, 70, 'מרתף', L('basement'))}
+  </svg>`;
+  modal('מפת בית הספר', svg + '<p class="center keys">● = אתם כאן · 🔒 = נעול</p>');
+};
+function updateHud() {
+  $('#count').textContent = Object.keys(S.solved).length; $('#bMap').disabled = !S.f.map; $('#bNote').disabled = !S.f.map;
+  $('#roomName').textContent = '📍 ' + room().name;
+}
+function fmtTime() { const m = Math.floor(S.t / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
+function win() { running = false; $('#winTime').textContent = fmtTime(); $('#win').hidden = false; save(); }
+
+/* ====================== תפריט, התחלה ====================== */
+let running = false;
+function startGame(newGame) { if (newGame) { S = fresh(); try { localStorage.removeItem(SAVE_KEY); } catch (e) { } } S.started = 1; $('#intro').hidden = true; running = true; unlockAudio(); updateHud(); renderInv(); if (!S.clues.length && newGame !== false) msg('חושך מוחלט. רק עיגול קטן של אור סביבכם. אולי כדאי לחפש בין המדפים...'); save(); }
+$('#bStart').onclick = () => startGame(!S.started ? true : false);
+$('#bNew').onclick = () => { if (confirm('להתחיל משחק חדש? ההתקדמות הנוכחית תימחק.')) startGame(true); };
+$('#bMenu').onclick = () => { running = false; $('#bStart').textContent = 'להמשיך'; $('#bNew').hidden = false; $('#intro').hidden = false; };
+$('#bAgain').onclick = () => { $('#win').hidden = true; startGame(true); };
+
+function resize() {
+  const narrow = innerWidth < 700; VW = narrow ? 560 : 960; VH = 600; DPR = Math.min(2, devicePixelRatio || 1);
+  cv.width = VW * DPR; cv.height = VH * DPR; dark.width = cv.width; dark.height = cv.height;
+  document.documentElement.classList.toggle('coarse', matchMedia('(pointer: coarse)').matches || narrow);
+}
+addEventListener('resize', resize);
+setInterval(() => { $('#clock').textContent = fmtTime(); if (running) save(); }, 1000);
+
+(function init() {
+  resize(); const sv = load();
+  if (sv && sv.started) { S = Object.assign(fresh(), sv); $('#bStart').textContent = 'להמשיך'; $('#bNew').hidden = false; }
+  updateHud(); renderInv(); $('#clock').textContent = fmtTime();
+  let last = performance.now();
+  (function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (running && $('#modal').hidden) update(dt); render(); requestAnimationFrame(loop); })(last);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>תוצרי תלמידים · Play AI</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f8fafc; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Assistant',sans-serif; color:var(--ink); background:#fff; line-height:1.55; }
+  .wrap { max-width:900px; margin:0 auto; padding:40px 24px 60px; }
+  .kicker { color:var(--muted); font-weight:600; font-size:.95rem; margin:0 0 4px; }
+  h1 { font-size:2.4rem; font-weight:800; margin:0 0 8px; letter-spacing:-.5px; }
+  h1::after { content:''; display:block; width:120px; height:6px; border-radius:3px; margin-top:10px; background:linear-gradient(90deg,#f59e0b,#06b6d4,#ec4899,#a855f7); }
+  .lead { color:#475569; font-size:1.1rem; margin:0 0 28px; max-width:620px; }
+  .search { display:flex; gap:10px; align-items:center; margin-bottom:32px; }
+  .search input { flex:1; max-width:340px; font:inherit; font-size:1.05rem; padding:10px 14px; border:1px solid #cbd5e1; border-radius:10px; outline:none; }
+  .search input:focus { border-color:var(--accent); box-shadow:0 0 0 3px #dbeafe; }
+  .search .count { color:var(--muted); font-size:.95rem; }
+  section { margin-bottom:36px; }
+  h2 { font-size:1.35rem; font-weight:700; margin:0 0 14px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  h2 small { color:var(--muted); font-weight:400; font-size:.95rem; margin-inline-start:6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .card { overflow:hidden; padding:0 !important; }
+  .card .art { display:block; width:100%; aspect-ratio:2/1; background:#0b1020; }
+  .card .art svg { display:block; width:100%; height:100%; transition:transform .5s ease; }
+  .card:hover .art svg { transform:scale(1.06); }
+  .card .body { display:flex; flex-direction:column; flex:1; padding:14px 18px 16px; }
+  .card .who { display:inline-block; align-self:flex-start; background:var(--tint,#eef2ff); color:var(--hue,#3730a3) !important; border-radius:999px; padding:1px 10px; margin-bottom:6px; }
+  .card .go { color:var(--hue,var(--accent)) !important; }
+  .card { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; background:#fff; text-decoration:none; color:inherit; transition:border-color .2s, box-shadow .2s, transform .2s; }
+  .card:hover { transform:translateY(-3px); border-color:var(--hue,#94a3b8); box-shadow:0 4px 16px rgba(15,23,42,.06); }
+  .card .who { color:var(--muted); font-size:.95rem; font-weight:600; }
+  .card h3 { margin:2px 0 8px; font-size:1.2rem; font-weight:700; }
+  .card p { margin:0 0 14px; color:#475569; font-size:1rem; flex:1; }
+  .card .go { color:var(--accent); font-weight:700; font-size:.98rem; }
+  .empty { color:var(--muted); }
+  footer { color:var(--muted); font-size:.9rem; margin-top:40px; }
+  footer a { color:inherit; }
+  /* Phone layout */
+  @media (max-width:640px) {
+    html { font-size:110%; }
+    .wrap { padding:24px 16px 40px; }
+    h1 { font-size:2rem; }
+    .search input { max-width:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">קורסי AI · מחוננים</p>
+  <h1>תוצרי תלמידים</h1>
+  <p class="lead">משחקים שתלמידי הקורס תכננו ובנו בעזרת בינה מלאכותית, מהרעיון ועד משחק שעובד. בחרו משחק ושחקו.</p>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="חיפוש לפי שם תלמיד/ה" aria-label="חיפוש לפי שם תלמיד/ה">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div id="list"></div>
+
+  <footer>כל הזכויות על המשחקים שמורות לתלמידים שיצרו אותם · <a href="/">תאיר פניני</a></footer>
+</div>
+
+<script>
+// התוצרים. שנה חדשה = מוסיפים שורות עם year חדש וגם ל-YEARS (הראשון מוצג ראשון).
+const YEARS = ['תשפ"ז', 'תשפ"ו'];
+// course: הקורס שבו נוצר המשחק. בלי course = Play AI.
+const WORKS = [
+  { year:'תשפ"ז', student:'ארז',   title:'תעלומת תיכון "אופק"', url:'2027/erez.html', art:'erez', hue:'#b45309', tint:'#fef3c7',
+    desc:'חדר בריחה: מתעוררים בחצות בתיכון נעול, חוקרים את בית הספר, פותרים 11 חידות ופותחים את השער הראשי.' },
+  { year:'תשפ"ז', course:'כלים ב-AI · יום רביעי', student:'ליבי', title:'מגדל הספרות', url:'2027/libi.html', art:'libi', hue:'#7c3aed', tint:'#efe9fa',
+    desc:'מפענחים את החוקיות של סדרת "הסתכל ואמור", משלימים מגדלי מספרים ומעצבים מהם פסלים בסטודיו.' },
+  { year:'תשפ"ו', student:'מאור',  title:'Jump Tag Pro', url:'/gifted/ai/play-ai-2026/maor.html', art:'maor', hue:'#0e7490', tint:'#cffafe',
+    desc:'תופסת פלטפורמות לעד 4 שחקנים, עם באפים, טרמפולינות ופורטלים.' },
+  { year:'תשפ"ו', student:'מאיה',  title:'Neon Racer', url:'/gifted/ai/play-ai-2026/maya.html', art:'maya', hue:'#be185d', tint:'#fce7f3',
+    desc:'מרוץ חלליות באווירת ניאון: מתחמקים ממכשולים, צוברים נקודות ונלחמים בבוסים.' },
+  { year:'תשפ"ו', student:'יונתן', title:'Donut World Defense', url:'/gifted/ai/play-ai-2026/yonatan.html', art:'yonatan', hue:'#7e22ce', tint:'#f3e8ff',
+    desc:'משחק תלת-ממדי: מגינים על כוכב הדונאט, קונים שדרוגים ומגלים ארקיידים סודיים.' },
+];
+
+
+// תמונות כותרת: ציורים בהשראת כל משחק (לא צילומי מסך).
+const SV = b => `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${b}</svg>`;
+const ART = {
+  // ליבי: מגדל אריחי פסטל של הסדרה 2, 12, 1112
+  libi: SV(`<defs><linearGradient id="lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#efe9fa"/><stop offset=".5" stop-color="#fffdf9"/><stop offset="1" stop-color="#e3f8f1"/></linearGradient></defs>
+    <rect width="400" height="200" fill="url(#lb)"/>
+    ${['2','12','1112','????'].map((row,r)=>[...row].map((d,i)=>{const x=200-row.length*21+i*42+2,y=14+r*44,c={'1':['#bae6fd','#0369a1'],'2':['#fed7aa','#c2410c'],'?':['#f3e8ff','#a78bfa']}[d];
+      return `<rect x="${x}" y="${y+3}" width="38" height="38" rx="9" fill="#000" opacity=".1"/><rect x="${x}" y="${y}" width="38" height="38" rx="9" fill="${c[0]}"/><text x="${x+19}" y="${y+27}" text-anchor="middle" font-family="Consolas,monospace" font-size="23" font-weight="700" fill="${c[1]}">${d}</text>`}).join('')).join('')}`),
+  // ארז: ספרייה חשוכה בחצות, אלומת פנס, אור סגול בחלון
+  erez: SV(`<defs><radialGradient id="eb" cx=".62" cy=".62" r=".5"><stop offset="0" stop-color="#fde68a" stop-opacity=".85"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ep" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="200" fill="#0b1020"/>
+    <rect x="300" y="26" width="56" height="64" rx="4" fill="#1e1b4b" stroke="#312e81" stroke-width="3"/>
+    <circle cx="328" cy="58" r="46" fill="url(#ep)" opacity=".8"/><line x1="328" y1="26" x2="328" y2="90" stroke="#312e81" stroke-width="3"/><line x1="300" y1="58" x2="356" y2="58" stroke="#312e81" stroke-width="3"/>
+    ${[0,1,2].map(r=>`<rect x="18" y="${30+r*48}" width="230" height="6" fill="#1f2a48"/>`+
+      Array.from({length:17},(_,i)=>`<rect x="${22+i*13.5}" y="${30+r*48-(26+((i*7+r*5)%12))}" width="11" height="${26+((i*7+r*5)%12)}" rx="1.5" fill="${['#3b2f5c','#5b3a29','#1e3a5f','#3f3f1f','#4a1d3a'][(i+r)%5]}"/>`).join('')).join('')}
+    <path d="M206 150 L120 80 L118 178 Z" fill="url(#eb)"/>
+    <circle cx="206" cy="150" r="13" fill="#fbbf24" stroke="#0b1020" stroke-width="3"/>
+    <rect x="270" y="132" width="96" height="40" rx="8" fill="#151b31" stroke="#2a3354"/>
+    <text x="318" y="160" text-anchor="middle" font-family="Consolas,monospace" font-size="22" font-weight="700" fill="#fbbf24">00:00</text>`),
+  // מאור: פלטפורמות פיקסל, טרמפולינה, פורטלים, ארבעה שחקנים
+  maor: SV(`<rect width="400" height="200" fill="#0c0a09"/>
+    ${Array.from({length:22},(_,i)=>`<rect x="${(i*53)%400}" y="${(i*37)%120}" width="2" height="2" fill="#57534e"/>`).join('')}
+    <rect x="0" y="176" width="400" height="24" fill="#44403c"/>${Array.from({length:20},(_,i)=>`<rect x="${i*20}" y="176" width="18" height="6" fill="#57534e"/>`).join('')}
+    <rect x="40" y="122" width="110" height="14" fill="#57534e"/><rect x="40" y="122" width="110" height="4" fill="#78716c"/>
+    <rect x="230" y="92" width="120" height="14" fill="#57534e"/><rect x="230" y="92" width="120" height="4" fill="#78716c"/>
+    <rect x="160" y="166" width="46" height="8" rx="3" fill="#22c55e"/><rect x="164" y="172" width="4" height="4" fill="#15803d"/><rect x="198" y="172" width="4" height="4" fill="#15803d"/>
+    <ellipse cx="24" cy="150" rx="9" ry="24" fill="none" stroke="#06b6d4" stroke-width="5"/>
+    <ellipse cx="378" cy="60" rx="9" ry="24" fill="none" stroke="#f97316" stroke-width="5"/>
+    <rect x="70" y="100" width="20" height="22" fill="#06b6d4"/><rect x="82" y="105" width="5" height="5" fill="#0c0a09"/>
+    <rect x="176" y="120" width="20" height="22" fill="#ef4444"/><rect x="179" y="125" width="5" height="5" fill="#0c0a09"/><rect x="172" y="112" width="28" height="5" fill="#fbbf24"/>
+    <rect x="270" y="70" width="20" height="22" fill="#a855f7"/><rect x="282" y="75" width="5" height="5" fill="#0c0a09"/>
+    <rect x="318" y="154" width="20" height="22" fill="#eab308"/><rect x="321" y="159" width="5" height="5" fill="#0c0a09"/>
+    <path d="M186 104 l6 -10 l6 10" fill="none" stroke="#fbbf24" stroke-width="3"/>`),
+  // מאיה: חללית ניאון על רשת, מכשולים
+  maya: SV(`<defs><linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020205"/><stop offset="1" stop-color="#1a0630"/></linearGradient>
+    <filter id="mg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <rect width="400" height="200" fill="url(#ms)"/>
+    <circle cx="200" cy="96" r="44" fill="#ff00de" opacity=".18"/>
+    <g stroke="#ff00de" stroke-width="1.4" opacity=".75">${Array.from({length:13},(_,i)=>`<line x1="200" y1="96" x2="${-160+i*60}" y2="200"/>`).join('')}
+      ${[104,116,134,160,196].map(y=>`<line x1="0" y1="${y}" x2="400" y2="${y}"/>`).join('')}</g>
+    ${Array.from({length:26},(_,i)=>`<circle cx="${(i*67)%400}" cy="${(i*29)%90}" r="${i%3?1:1.6}" fill="#e0e7ff"/>`).join('')}
+    <g filter="url(#mg)"><rect x="96" y="118" width="22" height="22" fill="none" stroke="#7000ff" stroke-width="3" transform="rotate(20 107 129)"/>
+    <rect x="286" y="108" width="16" height="16" fill="none" stroke="#7000ff" stroke-width="3" transform="rotate(-15 294 116)"/>
+    <path d="M200 132 L226 178 L200 168 L174 178 Z" fill="#020205" stroke="#00f2ff" stroke-width="3.5"/>
+    <path d="M192 176 L200 196 L208 176" fill="#ff00de"/></g>`),
+  // יונתן: כוכב הדונאט בחלל
+  yonatan: SV(`<rect width="400" height="200" fill="#0f0a1f"/>
+    ${Array.from({length:40},(_,i)=>`<circle cx="${(i*89)%400}" cy="${(i*47)%200}" r="${i%4?0.9:1.7}" fill="#fff" opacity="${.4+(i%3)*.2}"/>`).join('')}
+    <ellipse cx="200" cy="112" rx="86" ry="58" fill="#c08a4a"/>
+    <ellipse cx="200" cy="104" rx="80" ry="50" fill="#f472b6"/>
+    <path d="M128 112 q12 18 24 4 q10 16 22 2 q12 16 26 2 q12 16 26 0 q12 14 22 -6" fill="none" stroke="#f472b6" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="200" cy="106" rx="26" ry="15" fill="#0f0a1f"/>
+    ${[[160,84,'#fde047',20],[230,80,'#60a5fa',-30],[176,128,'#34d399',60],[244,118,'#fde047',10],[150,108,'#a78bfa',-50],[214,134,'#60a5fa',40],[262,98,'#34d399',70],[196,72,'#fff',0]].map(([x,y,c,r])=>`<rect x="${x}" y="${y}" width="11" height="3.5" rx="1.75" fill="${c}" transform="rotate(${r} ${x+5} ${y+2})"/>`).join('')}
+    <path d="M44 46 l18 6 l-18 6 l4 -6 Z" fill="#a855f7"/><path d="M356 150 l-18 -6 l18 -6 l-4 6 Z" fill="#a855f7"/>
+    <circle cx="336" cy="42" r="14" fill="#7e22ce"/><ellipse cx="336" cy="42" rx="24" ry="5" fill="none" stroke="#c4b5fd" stroke-width="2"/>`),
+};
+
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => s.replace(/[֑-ׇ'"׳״\s]/g, '').toLowerCase();
+
+function render() {
+  const q = norm(document.getElementById('q').value);
+  const shown = WORKS.filter(w => !q || norm(w.student).includes(q));
+  let html = '';
+  const course = w => w.course || 'Play AI';
+  for (const y of YEARS) for (const c of new Set(WORKS.filter(w => w.year === y).map(course))) {
+    const items = shown.filter(w => w.year === y && course(w) === c);
+    if (!items.length) continue;
+    html += `<section><h2>${esc(c)} <small>${esc(y)}</small></h2><div class="grid">` +
+      items.map(w => `<a class="card" href="${esc(w.url)}" style="--hue:${w.hue};--tint:${w.tint}">
+        <span class="art">${ART[w.art] || ''}</span>
+        <span class="body"><span class="who">${esc(w.student)}</span>
+        <h3>${esc(w.title)}</h3>
+        <p>${esc(w.desc)}</p>
+        <span class="go">לשחק ←</span></span></a>`).join('') + '</div></section>';
+  }
+  document.getElementById('list').innerHTML = html || '<p class="empty">לא נמצאו תוצרים בשם הזה.</p>';
+  document.getElementById('count').textContent = q ? `${shown.length} תוצרים` : '';
+}
+document.getElementById('q').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

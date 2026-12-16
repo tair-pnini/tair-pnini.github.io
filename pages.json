@@ -20,7 +20,7 @@
     { "path": "gifted/ai/AI.html",           "title": "בלשי המילים",                "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "דף עבודה" },
     { "path": "gifted/ai/python.html",        "title": "צוללים למידע (פייתון)",      "subjects": ["מחוננים", "תכנות"], "topic": "פייתון", "grades": [],          "type": "" },
     { "path": "gifted/ai/create-site.html",   "title": "הקמת אתר משחקים ב-GitHub",   "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "מדריך" },
-    { "path": "gifted/ai/play-ai-2026/",      "title": "משחקי AI – תוצרי תלמידים",   "subjects": ["מחוננים", "AI · יצירת משחקים"], "topic": "", "grades": [],  "type": "תוצרי תלמידים" },
+    { "path": "gifted/play-ai/",             "title": "תוצרי תלמידים · Play AI",     "subjects": ["מחוננים", "AI · יצירת משחקים"], "topic": "", "grades": [],  "type": "תוצרי תלמידים" },
     { "path": "gifted/oranim/how-to-moodle.html",     "title": "מדריך מודל וזום",    "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "מדריך" },
     { "path": "gifted/oranim/oranim-home-study.html", "title": "מדריך למידה מהבית", "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "מדריך" },
     { "path": "gifted/oranim/classroom-meet.html",    "title": "מתנסים ב-Classroom וב-Meet", "subjects": ["מחוננים"], "topic": "", "grades": ["מורים"],           "type": "מצגת להקרנה" },
