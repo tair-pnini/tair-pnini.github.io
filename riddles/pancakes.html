@@ -144,8 +144,8 @@ details summary { cursor: pointer; font-weight: 600; }
 </main>
 
 <script>
-// ---- keyword for game 2: SHA-256 of the trimmed, lower-cased word (currently "תרווד") ----
-const KEY_HASH = 'f9ed0f11d2bd94e32861ec3a0be070a5e1eb9af0f1eb5db959b65b623bcfff67';
+// ---- keyword for game 2: SHA-256 of the trimmed, lower-cased word (currently "תרווד2") ----
+const KEY_HASH = 'acb1faa09e1597c404070f8faf00767dec168460f6fe083ec1ef4cd7987380a6';
 const MIN_N = 3, MAX_N = 8;
 
 // stack: array from top (index 0) to bottom; sorted = [1,2,...,n]
@@ -173,7 +173,7 @@ const maxFlips = n => Math.max(...dist(n).values());
 const $ = id => document.getElementById(id);
 const nByMode = { 1: 3, 2: 5 };
 let mode = 1, n = 3, phase = 'setup', start = [], stack = [], history = [], drag = null, pending = -1, animating = false;
-let unlocked = localStorage.getItem('pancake-unlocked') === '1';
+let unlocked = localStorage.getItem('pancake-unlocked-2') === '1';
 
 function shuffled(n) {
   let s;
@@ -353,7 +353,7 @@ async function sha256(text) {
 async function tryKey() {
   const h = await sha256($('keyInput').value.trim().toLowerCase());
   if (h === KEY_HASH) {
-    unlocked = true; localStorage.setItem('pancake-unlocked', '1');
+    unlocked = true; localStorage.setItem('pancake-unlocked-2', '1');
     $('keyMsg').textContent = ''; setMode(2);
   } else {
     $('keyMsg').textContent = 'זו לא מילת הקוד. נסו שוב.';
