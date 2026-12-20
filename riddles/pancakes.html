@@ -55,8 +55,16 @@ button { font: inherit; cursor: pointer; }
 .cake:hover:not(:disabled) { transform: translateY(-2px); }
 .cake:disabled { cursor: default; }
 .cake.sel { outline: 3px solid var(--accent); outline-offset: 2px; }
-.cake.flip { animation: flip .35s ease; }
-@keyframes flip { 0% { transform: scaleY(1); } 50% { transform: scaleY(-0.15); } 100% { transform: scaleY(1); } }
+/* the spatula: a grey blade under the chosen pancake, with a wooden handle out to the side */
+.lift { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; transform-origin: 50% 50%; position: relative; z-index: 3; }
+.spatula { position: relative; height: 12px; border: 0; padding: 0; margin: 3px 0; border-radius: 3px;
+  background: linear-gradient(180deg, #c9ced3, #8f969d); box-shadow: 0 2px 4px rgba(0,0,0,.25); animation: slideIn .25s ease-out; }
+.spatula::after { content: ""; position: absolute; top: 3px; right: 100%; width: var(--handle, 40%); height: 6px; border-radius: 3px; background: #8a5a2b; }
+.spatula:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.spatula-tip { font-size: .85rem; font-weight: 700; color: var(--accent); margin-top: -2px; }
+@keyframes slideIn { from { transform: translateX(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.15); } }
+.spatula { animation: slideIn .25s ease-out, pulse 1.4s ease-in-out .3s infinite; }
 .plate { width: 92%; height: 12px; border-radius: 50%; background: #e6e2dc; margin-top: 2px; }
 
 .status { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -86,7 +94,7 @@ details summary { cursor: pointer; font-weight: 600; }
     <h1>חידת הפנקייק</h1>
   </header>
 
-  <p>לוחצים על פנקייק: התרווד נכנס מתחתיו והופך אותו ואת כל מה שמעליו.
+  <p>לוחצים על פנקייק – התרווד נכנס מתחתיו. לוחצים על התרווד – והוא הופך את כל מה שמעליו.
      המטרה: לסדר את הערימה מהגדול (למטה) לקטן (למעלה), בכמה שפחות היפוכים.</p>
 
   <div class="tabs" role="tablist">
@@ -164,7 +172,7 @@ const maxFlips = n => Math.max(...dist(n).values());
 
 const $ = id => document.getElementById(id);
 const nByMode = { 1: 3, 2: 5 };
-let mode = 1, n = 3, phase = 'setup', start = [], stack = [], history = [], lastFlip = -1, drag = null;
+let mode = 1, n = 3, phase = 'setup', start = [], stack = [], history = [], drag = null, pending = -1, animating = false;
 let unlocked = localStorage.getItem('pancake-unlocked') === '1';
 
 function shuffled(n) {
@@ -177,7 +185,7 @@ function shuffled(n) {
 }
 
 function newRound() {
-  history = []; lastFlip = -1; drag = null;
+  history = []; drag = null; pending = -1;
   if (mode === 1) { phase = 'setup'; stack = sorted(n); }
   else { phase = 'play'; start = shuffled(n); stack = start.slice(); }
   render();
@@ -192,7 +200,7 @@ function render() {
   $('statusRow').hidden = setup;
   $('phaseHint').innerHTML = setup
     ? '<span class="hint-strong">שלב א: מבלגנים.</span> הערימה מסודרת – תפקידכם לבלגן אותה, כך שיהיה הכי קשה לסדר אותה בחזרה (שצריך הכי הרבה היפוכים). ' +
-      'גוררים פנקייק כדי להזיז אותו למקום אחר, או לוחצים עליו כדי להפוך עם התרווד. ' +
+      'גוררים פנקייק כדי להזיז אותו למקום אחר, או הופכים עם התרווד, כמו במשחק. ' +
       'כשנראה לכם שזו הערימה הכי מבולגנת שאפשר – לוחצים על הכפתור למטה, ואז מנסים לסדר.'
     : '';
   $('phaseHint').hidden = !setup;
@@ -218,36 +226,82 @@ function render() {
   const stage = $('stage');
   stage.innerHTML = '';
   stage.classList.toggle('setup', setup);
+  if (done) pending = -1;
+  const lift = document.createElement('div'); lift.className = 'lift';
   stack.forEach((v, i) => {
     const b = document.createElement('button');
     b.className = 'cake';
-    b.style.width = (22 + 74 * (v - 1) / (n - 1)) + '%';
+    b.style.width = cakeWidth(v) + '%';
     b.textContent = v;
     b.dataset.i = i;
     if (setup && drag && drag.moved && i === drag.i) b.classList.add('drag');
-    if (i <= lastFlip) b.classList.add('flip');
-    b.disabled = done || (!setup && i === 0);
-    b.setAttribute('aria-label', `הפוך מפנקייק ${v} ומעלה`);
-    if (!setup) b.onclick = () => onCake(i);
-    else b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setupFlip(i); } };
-    stage.appendChild(b);
+    b.disabled = done || animating;
+    b.setAttribute('aria-label', `להכניס את התרווד מתחת לפנקייק ${v}`);
+    if (!setup) b.onclick = () => chooseCake(i);
+    else b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseCake(i); } };
+    // the pancakes above the spatula sit together in one group, so they can be lifted and turned as one
+    if (pending >= 0 && i <= pending) { lift.appendChild(b); if (i === pending) { stage.appendChild(lift); stage.appendChild(spatula(v)); } }
+    else stage.appendChild(b);
   });
   const plate = document.createElement('div'); plate.className = 'plate'; stage.appendChild(plate);
-  lastFlip = -1;
+}
+const cakeWidth = v => 22 + 74 * (v - 1) / (n - 1);   // % of the stage
+
+function spatula(v) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'width:100%;display:flex;flex-direction:column;align-items:center';
+  const b = document.createElement('button');
+  const bw = Math.min(cakeWidth(v) + 6, 98);
+  b.className = 'spatula';
+  b.style.width = bw + '%';
+  b.style.setProperty('--handle', ((100 - bw) / 2 / bw * 100) + '%');
+  b.setAttribute('aria-label', 'להפוך עם התרווד');
+  b.title = 'לחצו על התרווד כדי להפוך';
+  b.disabled = animating;
+  b.onclick = doFlip;
+  const tip = document.createElement('div');
+  tip.className = 'spatula-tip';
+  tip.textContent = 'לחצו על התרווד כדי להפוך';
+  wrap.append(b, tip);
+  return wrap;
 }
 
-function onCake(i) {
-  history.push(stack);
-  stack = flip(stack, i);
-  lastFlip = i;
+// Tap a pancake: the spatula goes in under it. Tap the same one again: the spatula comes out.
+function chooseCake(i) {
+  if (animating) return;
+  pending = (pending === i || i === 0) ? -1 : i;
   render();
 }
 
-// Building the stack (game 1): drag a pancake to move it, tap it to flip with the spatula.
-function setupFlip(i) { if (i > 0) { stack = flip(stack, i); lastFlip = i; render(); } }
+// Tap the spatula: the pancakes above it rise, turn over together and land.
+function doFlip() {
+  if (animating || pending < 0) return;
+  animating = true;
+  render();   // disables the pancakes while flipping
+  const g2 = $('stage').querySelector('.lift');
+  const h = g2.getBoundingClientRect().height;
+  const up = -(Math.max(28, h * 0.45));
+  const tip = $('stage').querySelector('.spatula-tip'); if (tip) tip.style.visibility = 'hidden';
+  const a = g2.animate([
+    { transform: 'translateY(0) perspective(700px) rotateX(0deg) rotate(0deg)' },
+    { transform: `translateY(${up}px) perspective(700px) rotateX(0deg) rotate(-4deg)`, offset: 0.25 },
+    { transform: `translateY(${up * 1.3}px) perspective(700px) rotateX(90deg) rotate(0deg)`, offset: 0.5 },
+    { transform: `translateY(${up}px) perspective(700px) rotateX(180deg) rotate(4deg)`, offset: 0.75 },
+    { transform: 'translateY(0) perspective(700px) rotateX(180deg) rotate(0deg)' }
+  ], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 950, easing: 'ease-in-out', fill: 'forwards' });
+  a.onfinish = () => {
+    const i = pending;
+    animating = false; pending = -1;
+    if (phase === 'setup') stack = flip(stack, i);
+    else { history.push(stack); stack = flip(stack, i); }
+    render();
+  };
+}
+
+// Building the stack (game 1): drag a pancake to move it, tap it to use the spatula.
 const stageEl = $('stage');
 stageEl.addEventListener('pointerdown', e => {
-  if (phase !== 'setup') return;
+  if (phase !== 'setup' || animating) return;
   const c = e.target.closest('.cake'); if (!c) return;
   drag = { i: +c.dataset.i, y: e.clientY, moved: false };
   stageEl.setPointerCapture(e.pointerId);
@@ -256,6 +310,7 @@ stageEl.addEventListener('pointerdown', e => {
 stageEl.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.moved && Math.abs(e.clientY - drag.y) < 8) return;
+  if (!drag.moved) pending = -1;   // moving a pancake takes the spatula out
   drag.moved = true;
   // new place = how many of the other pancakes have their middle above the pointer
   const others = [...stageEl.querySelectorAll('.cake')].filter(c => +c.dataset.i !== drag.i);
@@ -266,16 +321,16 @@ stageEl.addEventListener('pointermove', e => {
 function endDrag(e) {
   if (!drag) return;
   const d = drag; drag = null;
-  if (d.moved) render(); else if (e.type === 'pointerup') setupFlip(d.i);
+  if (d.moved) render(); else if (e.type === 'pointerup') chooseCake(d.i);
 }
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', endDrag);
 
 $('minus').onclick = () => { if (n > MIN_N) { nByMode[mode] = --n; newRound(); } };
 $('plus').onclick = () => { if (n < MAX_N) { nByMode[mode] = ++n; newRound(); } };
-$('startBtn').onclick = () => { start = stack.slice(); history = []; phase = 'play'; render(); };
-$('undoBtn').onclick = () => { if (history.length) { stack = history.pop(); render(); } };
-$('retryBtn').onclick = () => { stack = start.slice(); history = []; render(); };
+$('startBtn').onclick = () => { pending = -1; start = stack.slice(); history = []; phase = 'play'; render(); };
+$('undoBtn').onclick = () => { if (history.length && !animating) { pending = -1; stack = history.pop(); render(); } };
+$('retryBtn').onclick = () => { if (animating) return; pending = -1; stack = start.slice(); history = []; render(); };
 $('newBtn').onclick = newRound;
 
 function setMode(m) {
