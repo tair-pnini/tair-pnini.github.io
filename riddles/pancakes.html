@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>חידת הפנקייק</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
+<style>
+/* Variation on Liron's pancake puzzle. Two games:
+   1 (open): the player builds the starting stack, then sorts it.
+   2 (locked by keyword): random stack, then sort.
+   In both, the minimum is never shown: at the end only "fewest possible" / "possible in fewer". */
+:root {
+  --bg: #f6f3ee; --surface: #fff; --fg: #2a2520; --muted: #75695d; --line: #e2dbd1;
+  --accent: #b8662a; --good: #2e7a4d; --bad: #a5502f;
+  --cake-1: #f6cf8e; --cake-2: #d99a4e; --cake-ink: #5a3510;
+  --font-display: "Frank Ruhl Libre", "David", serif;
+  --font-body: "Assistant", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 18px; }
+h1 { font-family: var(--font-display); font-size: 2.2rem; margin: 0; line-height: 1.15; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+button { font: inherit; cursor: pointer; }
+
+.tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; padding: 8px 14px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.count { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+.count button { width: 36px; height: 36px; border: 0; background: none; font-size: 1.3rem; border-radius: 8px; }
+.count button:hover { background: var(--bg); }
+.count output { min-width: 24px; text-align: center; font-weight: 800; font-size: 1.15rem; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 16px; font-weight: 600; }
+.btn:hover:not(:disabled) { background: var(--bg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.stage { background: #fbf8f3; border: 1px solid var(--line); border-radius: 12px; padding: 18px 10px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 120px; }
+.cake {
+  height: 34px; border-radius: 17px; border: 0; padding: 0;
+  background: linear-gradient(180deg, var(--cake-1), var(--cake-2));
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.12);
+  color: var(--cake-ink); font-weight: 800; font-size: 1.05rem;
+  transition: transform .12s;
+}
+.cake:hover:not(:disabled) { transform: translateY(-2px); }
+.cake:disabled { cursor: default; }
+.cake.sel { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cake.flip { animation: flip .35s ease; }
+@keyframes flip { 0% { transform: scaleY(1); } 50% { transform: scaleY(-0.15); } 100% { transform: scaleY(1); } }
+.plate { width: 92%; height: 12px; border-radius: 50%; background: #e6e2dc; margin-top: 2px; }
+
+.status { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.flips { font-weight: 700; }
+.flips b { font-size: 1.6rem; color: var(--accent); }
+.msg { font-weight: 700; min-height: 1.5em; }
+.msg.good { color: var(--good); }
+.msg.bad { color: var(--bad); }
+
+.lock { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.lock input { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; width: 220px; }
+details summary { cursor: pointer; font-weight: 600; }
+
+@media (max-width: 640px) {
+  html { font-size: 110%; }
+  .cake { height: 32px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>חידת הפנקייק</h1>
+  </header>
+
+  <p>לוחצים על פנקייק: התרווד נכנס מתחתיו והופך אותו ואת כל מה שמעליו.
+     המטרה: לסדר את הערימה מהגדול (למטה) לקטן (למעלה), בכמה שפחות היפוכים.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab1" aria-selected="true">משחק 1: הערימה שלכם</button>
+    <button class="tab" role="tab" id="tab2" aria-selected="false">משחק 2 <span id="lockIcon">🔒</span></button>
+  </div>
+
+  <section class="card" id="lockPanel" hidden>
+    <div class="lock">
+      <p>המשחק הזה נפתח עם מילת קוד.</p>
+      <div class="row">
+        <input id="keyInput" type="text" autocomplete="off" placeholder="מילת הקוד">
+        <button class="btn primary" id="keyBtn">פתיחה</button>
+      </div>
+      <p class="msg bad" id="keyMsg"></p>
+    </div>
+  </section>
+
+  <section class="card" id="game">
+    <div class="row">
+      <span>כמה פנקייקים?</span>
+      <span class="count">
+        <button id="minus" aria-label="פחות">−</button>
+        <output id="nOut">3</output>
+        <button id="plus" aria-label="יותר">+</button>
+      </span>
+    </div>
+
+    <p class="muted" id="phaseHint"></p>
+
+    <div class="stage" id="stage"></div>
+
+    <div class="status" id="statusRow">
+      <span class="flips">היפוכים: <b id="flipCount">0</b></span>
+      <span class="msg" id="msg"></span>
+    </div>
+
+    <div class="row" id="setupBtns">
+      <button class="btn" id="shuffleBtn">ערבוב אקראי</button>
+      <button class="btn primary" id="startBtn">מתחילים לסדר</button>
+    </div>
+    <div class="row" id="playBtns">
+      <button class="btn" id="undoBtn">↶ ביטול</button>
+      <button class="btn" id="retryBtn">לנסות שוב את אותה ערימה</button>
+      <button class="btn primary" id="newBtn">ערימה חדשה</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---- keyword for game 2: SHA-256 of the trimmed, lower-cased word (currently "תרווד") ----
+const KEY_HASH = 'f9ed0f11d2bd94e32861ec3a0be070a5e1eb9af0f1eb5db959b65b623bcfff67';
+const MIN_N = 3, MAX_N = 8;
+
+// stack: array from top (index 0) to bottom; sorted = [1,2,...,n]
+const sorted = n => Array.from({ length: n }, (_, i) => i + 1);
+const isSorted = s => s.every((v, i) => v === i + 1);
+const flip = (s, i) => s.slice(0, i + 1).reverse().concat(s.slice(i + 1));
+
+// Fewest flips from every stack of size n: one BFS from the sorted stack (a flip undoes itself).
+const distCache = {};
+function dist(n) {
+  if (distCache[n]) return distCache[n];
+  const start = sorted(n).join(''), d = new Map([[start, 0]]), q = [start];
+  for (let h = 0; h < q.length; h++) {
+    const s = q[h], arr = s.split('').map(Number), k = d.get(s);
+    for (let i = 1; i < n; i++) {
+      const t = flip(arr, i).join('');
+      if (!d.has(t)) { d.set(t, k + 1); q.push(t); }
+    }
+  }
+  return (distCache[n] = d);
+}
+const minFlips = s => dist(s.length).get(s.join(''));
+
+const $ = id => document.getElementById(id);
+const nByMode = { 1: 3, 2: 5 };
+let mode = 1, n = 3, phase = 'setup', start = [], stack = [], history = [], selected = -1, lastFlip = -1;
+let unlocked = localStorage.getItem('pancake-unlocked') === '1';
+
+function shuffled(n) {
+  let s;
+  do {
+    s = sorted(n);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
+  } while (isSorted(s));
+  return s;
+}
+
+function newRound() {
+  history = []; selected = -1; lastFlip = -1;
+  if (mode === 1) { phase = 'setup'; stack = shuffled(n); }
+  else { phase = 'play'; start = shuffled(n); stack = start.slice(); }
+  render();
+}
+
+function render() {
+  $('nOut').textContent = n;
+  $('minus').disabled = n <= MIN_N; $('plus').disabled = n >= MAX_N;
+  const setup = phase === 'setup';
+  $('setupBtns').hidden = !setup;
+  $('playBtns').hidden = setup;
+  $('statusRow').hidden = setup;
+  $('phaseHint').textContent = setup
+    ? 'סדרו את הערימה ההתחלתית איך שבא לכם: לוחצים על שני פנקייקים כדי להחליף ביניהם. כשמוכנים – "מתחילים לסדר".'
+    : '';
+  $('phaseHint').hidden = !setup;
+  $('flipCount').textContent = history.length;
+  const done = !setup && isSorted(stack);
+  $('undoBtn').disabled = !history.length || done;
+  $('retryBtn').disabled = !history.length;
+  $('startBtn').disabled = isSorted(stack);
+
+  const msg = $('msg');
+  msg.className = 'msg';
+  msg.textContent = '';
+  if (done) {
+    if (history.length === minFlips(start)) {
+      msg.textContent = '🎉 סידרתם בהכי מעט היפוכים שאפשר!'; msg.classList.add('good');
+    } else {
+      msg.textContent = 'סידרתם! אבל אפשר גם בפחות היפוכים. נסו שוב?'; msg.classList.add('bad');
+    }
+  }
+
+  const stage = $('stage');
+  stage.innerHTML = '';
+  stack.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.className = 'cake';
+    b.style.width = (22 + 74 * (v - 1) / (n - 1)) + '%';
+    b.textContent = v;
+    if (setup && i === selected) b.classList.add('sel');
+    if (!setup && i <= lastFlip) b.classList.add('flip');
+    b.disabled = done || (!setup && i === 0);
+    b.setAttribute('aria-label', setup ? `פנקייק ${v}` : `הפוך מפנקייק ${v} ומעלה`);
+    b.onclick = () => onCake(i);
+    stage.appendChild(b);
+  });
+  const plate = document.createElement('div'); plate.className = 'plate'; stage.appendChild(plate);
+  if (setup && isSorted(stack)) {
+    $('phaseHint').textContent = 'הערימה כבר מסודרת 🙂 ערבבו אותה קצת לפני שמתחילים.';
+  }
+  lastFlip = -1;
+}
+
+function onCake(i) {
+  if (phase === 'setup') {
+    if (selected === -1) selected = i;
+    else if (selected === i) selected = -1;
+    else { [stack[selected], stack[i]] = [stack[i], stack[selected]]; selected = -1; }
+  } else {
+    history.push(stack);
+    stack = flip(stack, i);
+    lastFlip = i;
+  }
+  render();
+}
+
+$('minus').onclick = () => { if (n > MIN_N) { nByMode[mode] = --n; newRound(); } };
+$('plus').onclick = () => { if (n < MAX_N) { nByMode[mode] = ++n; newRound(); } };
+$('shuffleBtn').onclick = () => { stack = shuffled(n); selected = -1; render(); };
+$('startBtn').onclick = () => { start = stack.slice(); history = []; phase = 'play'; render(); };
+$('undoBtn').onclick = () => { if (history.length) { stack = history.pop(); render(); } };
+$('retryBtn').onclick = () => { stack = start.slice(); history = []; render(); };
+$('newBtn').onclick = newRound;
+
+function setMode(m) {
+  mode = m; n = nByMode[m];
+  $('tab1').setAttribute('aria-selected', m === 1);
+  $('tab2').setAttribute('aria-selected', m === 2);
+  $('lockIcon').textContent = unlocked ? '' : '🔒';
+  const locked = m === 2 && !unlocked;
+  $('lockPanel').hidden = !locked;
+  $('game').hidden = locked;
+  if (!locked) newRound();
+}
+$('tab1').onclick = () => setMode(1);
+$('tab2').onclick = () => setMode(2);
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function tryKey() {
+  const h = await sha256($('keyInput').value.trim().toLowerCase());
+  if (h === KEY_HASH) {
+    unlocked = true; localStorage.setItem('pancake-unlocked', '1');
+    $('keyMsg').textContent = ''; setMode(2);
+  } else {
+    $('keyMsg').textContent = 'זו לא מילת הקוד. נסו שוב.';
+  }
+}
+$('keyBtn').onclick = tryKey;
+$('keyInput').onkeydown = e => { if (e.key === 'Enter') tryKey(); };
+
+setMode(1);
+</script>
+</body>
+</html>
