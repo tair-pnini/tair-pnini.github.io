@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>חידת הפנקייק</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- Shared site footer (<site-footer>) -->
+<script src="/assets/site.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
 <style>
 /* Variation on Liron's pancake puzzle. Two games:
@@ -44,7 +47,7 @@ button { font: inherit; cursor: pointer; }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
 .btn:disabled { opacity: .45; cursor: default; }
 
-.stage { background: #fbf8f3; border: 1px solid var(--line); border-radius: 12px; padding: 18px 10px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 120px; }
+.stage { background: #fbf8f3; border: 1px solid var(--line); border-radius: 12px; padding: 78px 10px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 120px; }
 .cake {
   height: 34px; border-radius: 17px; border: 0; padding: 0;
   background: linear-gradient(180deg, var(--cake-1), var(--cake-2));
@@ -62,12 +65,24 @@ button { font: inherit; cursor: pointer; }
 .spatula::after { content: ""; position: absolute; top: 3px; right: 100%; width: var(--handle, 40%); height: 6px; border-radius: 3px; background: #8a5a2b; }
 .spatula::before { content: ""; position: absolute; inset: -10px 0; }   /* bigger tap area */
 .spatula:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.flip-go { margin-top: 6px; border: 0; border-radius: 999px; padding: 6px 18px; background: var(--accent); color: #fff;
-  font-weight: 800; font-size: 1rem; box-shadow: 0 2px 6px rgba(184,102,42,.35); animation: slideIn .25s ease-out; }
-.flip-go:hover { filter: brightness(1.07); }
 /* what is about to flip: the pancakes above the spatula, raised a little and outlined */
 .lift.armed { transform: translateY(-4px); }
 .lift.armed .cake, .cake.hl { box-shadow: 0 0 0 3px rgba(184,102,42,.45), 0 3px 6px rgba(0,0,0,.15); }
+.num { display: inline-block; }
+div.cake { display: flex; align-items: center; justify-content: center; flex: none; }
+div.spatula { flex: none; }
+.spat-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.spatula-tip { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.msg p.q { color: var(--fg); font-weight: 600; }
+.ask { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; border-top: 1px solid var(--line); padding-top: 8px; }
+.ask p { font-weight: 600; }
+.msg p.ask-only { border-top: 1px solid var(--line); padding-top: 8px; }
+.btn.small { align-self: flex-start; padding: 5px 12px; font-size: .95rem; }
+.top-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.help-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 14px; font-weight: 600; color: var(--accent); }
+.help h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 0; }
+.stage.demo { max-width: 340px; width: 100%; align-self: center; }
+.demo-cap { text-align: center; font-weight: 600; min-height: 3em; }
 .stage-hint { font-size: .95rem; color: var(--muted); text-align: center; min-height: 1.4em; }
 @keyframes slideIn { from { transform: translateX(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.15); } }
@@ -88,6 +103,11 @@ button { font: inherit; cursor: pointer; }
 .lock { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .lock input { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; width: 220px; }
 details summary { cursor: pointer; font-weight: 600; }
+.share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.share input { font: inherit; font-size: .9rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; width: 100%; direction: ltr; }
+.credits { font-size: .92rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.credits a { color: inherit; }
+site-footer { background: #fff; }
 
 @media (max-width: 640px) {
   html { font-size: 110%; }
@@ -97,12 +117,27 @@ details summary { cursor: pointer; font-weight: 600; }
 </head>
 <body>
 <main>
-  <header>
+  <header class="top-row">
     <h1>חידת הפנקייק</h1>
+    <button class="help-btn" id="helpBtn" aria-expanded="false" aria-controls="help">מה עושים כאן?</button>
   </header>
 
+  <section class="card help" id="help" hidden>
+    <h2>מה עושים כאן?</h2>
+    <p>יש ערימה של פנקייקים בגדלים שונים, ורוצים לסדר אותה: הגדול למטה, הקטן למעלה.
+       הכלי היחיד הוא תרווד: מכניסים אותו מתחת לפנקייק כלשהו, והופכים בבת אחת את הפנקייק הזה ואת כל מה שמעליו.
+       נסו את זה כאן, על ערימה של 3 פנקייקים:</p>
+    <div class="stage demo" id="demoStage"></div>
+    <p class="demo-cap" id="demoCap"></p>
+    <div class="row"><button class="btn" id="demoAgain">להתחיל מחדש</button></div>
+    <p><b>משחק 1:</b> בוחרים כמה פנקייקים, ומחפשים את הערימה הכי מבולגנת של המספר הזה – הערימה שצריך הכי הרבה היפוכים כדי לסדר אותה.
+       בונים אותה בגרירה, ואז מנסים לסדר אותה עם התרווד בכמה שפחות היפוכים.</p>
+    <p><b>משחק 2:</b> מקבלים ערימה מעורבבת ומנסים לסדר אותה בכמה שפחות היפוכים. הוא נפתח עם מילת קוד.</p>
+    <div class="row"><button class="btn" id="helpClose">סגירה</button></div>
+  </section>
+
   <p>המטרה: לסדר את הערימה מהגדול (למטה) לקטן (למעלה), בכמה שפחות היפוכים.<br>
-     איך הופכים? <b>1.</b> לוחצים על פנקייק – התרווד נכנס מתחתיו. <b>2.</b> לוחצים על "הופכים!" (או שוב על אותו פנקייק) – וכל מה שמעל התרווד מתהפך.</p>
+     איך הופכים? <b>1.</b> לוחצים על פנקייק – התרווד נכנס מתחתיו. <b>2.</b> לוחצים על התרווד – והפנקייק הזה וכל מה שמעליו מתהפכים.</p>
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab1" aria-selected="true">משחק 1: הערימה שלכם</button>
@@ -145,10 +180,23 @@ details summary { cursor: pointer; font-weight: 600; }
     <div class="row" id="playBtns">
       <button class="btn" id="undoBtn">↶ ביטול</button>
       <button class="btn" id="retryBtn">לנסות שוב את אותה ערימה</button>
-      <button class="btn primary" id="newBtn">ערימה חדשה</button>
+      <button class="btn" id="newBtn">ערימה חדשה</button>
+    </div>
+    <div class="share" id="shareRow">
+      <button class="btn small" id="shareBtn">🔗 לשתף את הערימה</button>
+      <span class="muted" id="shareMsg"></span>
+      <input id="shareLink" type="text" readonly hidden aria-label="קישור לערימה">
     </div>
   </section>
+
+  <footer class="credits">
+    <p>האפליקציה בעקבות הסרטון המקסים של <bdi dir="ltr">Numberphile</bdi>, עם קייטי סטקלס (באנגלית):
+       <a href="https://www.youtube.com/watch?v=m3drS_8BpU0" target="_blank" rel="noopener"><bdi dir="ltr">Pancake Numbers</bdi></a><br>
+       (מומלץ לצפות רק אחרי המשחק – יש שם תשובות.)</p>
+    <p>האפליקציה היא וריאציה על <a href="https://claude.ai/artifact/7cF32wmzGDkBoCBCsRFDvU" target="_blank" rel="noopener">חידת הפנקייק של לירון מיכאלי</a>.</p>
+  </footer>
 </main>
+<site-footer style="--tp-max:720px"></site-footer>
 
 <script>
 // ---- keyword for game 2: SHA-256 of the trimmed, lower-cased word (currently "תרווד") ----
@@ -180,7 +228,13 @@ const maxFlips = n => Math.max(...dist(n).values());
 const $ = id => document.getElementById(id);
 const nByMode = { 1: 3, 2: 5 };
 let mode = 1, n = 3, phase = 'setup', start = [], stack = [], history = [], drag = null, pending = -1, animating = false;
+let justFlipped = -1, revealMin = false, sharedIn = false;
 let unlocked = localStorage.getItem('pancake-unlocked') === '1';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const inFlips = k => k === 1 ? 'בהיפוך אחד' : `ב-${k} היפוכים`;        // "ב-3 היפוכים" / "בהיפוך אחד"
+const fromFlips = k => k === 1 ? 'מהיפוך אחד' : `מ-${k} היפוכים`;
+const flipsN = k => k === 1 ? 'היפוך אחד' : `${k} היפוכים`;
 
 function shuffled(n) {
   let s;
@@ -192,130 +246,199 @@ function shuffled(n) {
 }
 
 function newRound() {
-  history = []; drag = null; pending = -1;
+  if (sharedIn && location.hash) history_.replaceState(null, '', location.pathname);   // leaving a shared stack
+  sharedIn = false;
+  history = []; drag = null; pending = -1; revealMin = false;
   if (mode === 1) { phase = 'setup'; stack = sorted(n); }
   else { phase = 'play'; start = shuffled(n); stack = start.slice(); }
   render();
 }
 
+// ---- building blocks, shared by the game and the "what do we do here?" example ----
+const cakeWidth = (v, nn) => 22 + 74 * (v - 1) / (nn - 1);   // % of the stage
+
+function cakeEl(v, nn, tag = 'button') {
+  const b = document.createElement(tag);
+  b.className = 'cake';
+  b.style.width = cakeWidth(v, nn) + '%';
+  const num = document.createElement('span'); num.className = 'num'; num.textContent = v;
+  b.appendChild(num);
+  return b;
+}
+
+// the spatula: a grey blade a little wider than the pancake above it, with a wooden handle out to the side
+function spatulaEl(v, nn, tag = 'button') {
+  const wrap = document.createElement('div'); wrap.className = 'spat-wrap';
+  const blade = document.createElement(tag);
+  const bw = Math.min(cakeWidth(v, nn) + 6, 98);
+  blade.className = 'spatula';
+  blade.style.width = bw + '%';
+  blade.style.setProperty('--handle', ((100 - bw) / 2 / bw * 100) + '%');
+  wrap.appendChild(blade);
+  return { wrap, blade };
+}
+
+// The flip, in slow steps: the spatula lifts the pancakes above it, they turn over in the air,
+// land on the stack and bounce a little; then a short pause before the numbers turn upright.
+async function playFlip(stageEl, fast = false) {
+  const g = stageEl.querySelector('.lift'), sw = stageEl.querySelector('.spat-wrap');
+  if (reducedMotion) return;
+  const tip = stageEl.querySelector('.spatula-tip'); if (tip) tip.style.visibility = 'hidden';
+  const up = -Math.min(58, Math.max(36, g.offsetHeight * 0.4 + 16));
+  const land = sw.offsetHeight;   // the gap the spatula leaves; the pancakes land onto the stack below
+  const D = fast ? 1100 : 1900;
+  const T = (y, r) => `translateY(${y}px) perspective(800px) rotateX(${r}deg)`;
+  const a = g.animate([
+    { transform: T(0, 0), easing: 'ease-out' },
+    { transform: T(up, 0), offset: 0.2, easing: 'ease-in-out' },
+    { transform: T(up * 1.25, 180), offset: 0.62, easing: 'ease-in' },
+    { transform: T(land, 180), offset: 0.8, easing: 'ease-out' },
+    { transform: T(land - 7, 180), offset: 0.88, easing: 'ease-in' },
+    { transform: T(land, 180) }
+  ], { duration: D, fill: 'forwards' });
+  sw.animate([
+    { transform: 'translateY(0) rotate(0deg)', opacity: 1, easing: 'ease-out' },
+    { transform: `translateY(${up * 0.7}px) rotate(-5deg)`, opacity: 1, offset: 0.2 },
+    { transform: `translateY(${up * 0.7}px) rotate(-5deg)`, opacity: 0, offset: 0.5 },
+    { transform: `translateY(${up * 0.7}px) rotate(-5deg)`, opacity: 0 }
+  ], { duration: D, fill: 'forwards' });
+  await a.finished;
+  await wait(fast ? 250 : 550);
+}
+
+// after the stack is drawn again, the flipped numbers turn upright
+function turnNumbersUpright(stageEl, upTo) {
+  if (upTo < 0 || reducedMotion) return;
+  stageEl.querySelectorAll('.cake').forEach((c, k) => {
+    if (k <= upTo) c.querySelector('.num').animate(
+      [{ transform: 'rotateX(180deg)' }, { transform: 'rotateX(0deg)' }],
+      { duration: 450, easing: 'ease-in-out' });
+  });
+}
+
+// ---- the game ----
 function render() {
   $('nOut').textContent = n;
-  $('minus').disabled = n <= MIN_N; $('plus').disabled = n >= MAX_N;
+  $('minus').disabled = n <= MIN_N || animating; $('plus').disabled = n >= MAX_N || animating;
   const setup = phase === 'setup';
   $('setupBtns').hidden = !setup;
   $('playBtns').hidden = setup;
   $('statusRow').hidden = setup;
   $('phaseHint').innerHTML = setup
-    ? '<span class="hint-strong">שלב א: מבלגנים.</span> הערימה מסודרת – תפקידכם לבלגן אותה, כך שיהיה הכי קשה לסדר אותה בחזרה (שצריך הכי הרבה היפוכים). ' +
-      'גוררים פנקייק כדי להזיז אותו למקום אחר, או הופכים עם התרווד, כמו במשחק. ' +
-      'כשנראה לכם שזו הערימה הכי מבולגנת שאפשר – לוחצים על הכפתור למטה, ואז מנסים לסדר.'
+    ? `<span class="hint-strong">שלב א: מחפשים את הערימה הכי מבולגנת של ${n} פנקייקים.</span> ` +
+      `"הכי מבולגנת" = הערימה שצריך הכי הרבה היפוכים כדי לסדר אותה. ` +
+      `מבלגנים: גוררים פנקייק למעלה או למטה, למקום אחר בערימה. ` +
+      `כשנראה לכם שזו הערימה הכי מבולגנת של ${n} פנקייקים – לוחצים על הכפתור למטה, ואז מנסים לסדר אותה.`
     : '';
-  $('phaseHint').hidden = !setup;
+  if (!setup && sharedIn) $('phaseHint').innerHTML = '<span class="hint-strong">שיתפו איתכם ערימה.</span> נסו לסדר אותה בכמה שפחות היפוכים.';
+  $('phaseHint').hidden = !(setup || sharedIn);
+  $('shareRow').hidden = setup || mode !== 1;
+  if (setup || mode !== 1) { $('shareMsg').textContent = ''; $('shareLink').hidden = true; }
+  $('startBtn').textContent = `זו הערימה הכי מבולגנת של ${n} פנקייקים לדעתי – מתחילים לסדר`;
   $('newBtn').textContent = mode === 1 ? 'בונים ערימה חדשה' : 'ערימה חדשה';
   $('flipCount').textContent = history.length;
-  const done = !setup && isSorted(stack);
-  $('undoBtn').disabled = !history.length || done;
-  $('retryBtn').disabled = !history.length;
-  $('startBtn').disabled = isSorted(stack);
+  const done = !setup && isSorted(stack) && !animating;
+  $('undoBtn').disabled = !history.length || done || animating;
+  $('retryBtn').disabled = !history.length || animating;
+  $('newBtn').disabled = animating;
+  $('startBtn').disabled = isSorted(stack) || animating;
 
   const msg = $('msg');
   msg.innerHTML = '';
-  const say = (text, cls) => { const p = document.createElement('p'); p.textContent = text; p.className = cls; msg.appendChild(p); };
+  const say = (text, cls = '') => { const p = document.createElement('p'); p.textContent = text; p.className = cls; msg.appendChild(p); return p; };
   if (done) {
-    if (history.length === minFlips(start)) say('🎉 סידרתם בהכי מעט היפוכים שאפשר!', 'good');
-    else say('סידרתם! אבל יש דרך מהירה יותר לסדר את הערימה הזאת. נסו שוב?', 'bad');
-    if (mode === 1) {
-      if (minFlips(start) === maxFlips(n)) say(`והבלגן שלכם? אין ערימה של ${n} פנקייקים שמבולגנת יותר ממנה!`, 'good');
-      else say(`והבלגן שלכם? יש ערימות של ${n} פנקייקים שמבולגנות עוד יותר – כאלה שצריך יותר היפוכים כדי לסדר.`, 'bad');
+    const k = history.length, m = minFlips(start);
+    say(`🎉 הערימה מסודרת! השתמשתם ${inFlips(k)}.`, 'good');
+    if (mode === 2) {
+      if (k === m) say('וזה מספר ההיפוכים הכי קטן שאפשר לערימה הזאת. כל הכבוד!', 'good');
+      else say('אבל את הערימה הזאת אפשר לסדר בפחות היפוכים. רוצים לנסות שוב? (״לנסות שוב את אותה ערימה״)', 'bad');
+    } else {
+      const ask = (q, shown, reveal, onShow) => {
+        const box = document.createElement('div'); box.className = 'ask';
+        const p = document.createElement('p'); p.className = 'q'; p.textContent = q; box.appendChild(p);
+        if (shown) reveal.forEach(([t, c]) => { const r = document.createElement('p'); r.className = c; r.textContent = t; box.appendChild(r); });
+        else { const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'לבדוק'; b.onclick = onShow; box.appendChild(b); }
+        msg.appendChild(box);
+      };
+      ask(`שאלה 1: אפשר היה לסדר את הערימה הזאת בפחות ${fromFlips(k)}?`, revealMin,
+        k === m ? [[`לא! ${flipsN(m)} זה המינימום לערימה הזאת – סידרתם בדרך הכי קצרה.`, 'good']]
+                : [[`כן. המינימום לערימה הזאת הוא ${flipsN(m)}.`, 'bad'], ['רוצים לנסות למצוא את הדרך הקצרה? (״לנסות שוב את אותה ערימה״)', '']],
+        () => { revealMin = true; render(); });
+      say(`שאלה 2 (לחשוב לבד): זו באמת הערימה הכי מבולגנת של ${n} פנקייקים?`, 'q ask-only');
     }
   }
 
   const stage = $('stage');
   stage.innerHTML = '';
   stage.classList.toggle('setup', setup);
-  if (done) pending = -1;
   const lift = document.createElement('div'); lift.className = 'lift' + (animating ? '' : ' armed');
   stack.forEach((v, i) => {
-    const b = document.createElement('button');
-    b.className = 'cake';
-    b.style.width = cakeWidth(v) + '%';
-    b.textContent = v;
+    const b = cakeEl(v, n);
     b.dataset.i = i;
     if (setup && drag && drag.moved && i === drag.i) b.classList.add('drag');
     b.disabled = done || animating;
     b.setAttribute('aria-label', `להכניס את התרווד מתחת לפנקייק ${v}`);
     if (!setup) b.onclick = () => chooseCake(i);
-    else b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseCake(i); } };
+    else {   // keyboard: arrows move the pancake up or down
+      b.setAttribute('aria-label', `פנקייק ${v}: חצים למעלה ולמטה מזיזים אותו`);
+      b.onkeydown = e => {
+        const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
+        if (to < 0 || to >= stack.length) return;
+        e.preventDefault(); [stack[i], stack[to]] = [stack[to], stack[i]]; render();
+        $('stage').querySelectorAll('.cake')[to].focus();
+      };
+    }
     // mouse hover shows which pancakes the spatula would lift
-    b.onpointerenter = e => { if (e.pointerType === 'mouse' && pending < 0 && !drag && !b.disabled)
+    b.onpointerenter = e => { if (!setup && e.pointerType === 'mouse' && pending < 0 && !drag && !b.disabled)
       [...stage.querySelectorAll('.cake')].forEach(c => c.classList.toggle('hl', +c.dataset.i <= i)); };
     b.onpointerleave = () => stage.querySelectorAll('.cake.hl').forEach(c => c.classList.remove('hl'));
     // the pancakes above the spatula sit together in one group, so they can be lifted and turned as one
-    if (pending >= 0 && i <= pending) { lift.appendChild(b); if (i === pending) { stage.appendChild(lift); stage.appendChild(spatula(v)); } }
-    else stage.appendChild(b);
+    if (pending >= 0 && i <= pending) {
+      lift.appendChild(b);
+      if (i === pending) {
+        stage.appendChild(lift);
+        const { wrap, blade } = spatulaEl(v, n);
+        blade.setAttribute('aria-label', 'להפוך עם התרווד');
+        blade.title = 'לחצו על התרווד כדי להפוך';
+        blade.disabled = animating;
+        blade.onclick = doFlip;
+        const tip = document.createElement('div'); tip.className = 'spatula-tip';
+        tip.textContent = 'לחצו על התרווד כדי להפוך';
+        wrap.appendChild(tip);
+        stage.appendChild(wrap);
+      }
+    } else stage.appendChild(b);
   });
   const plate = document.createElement('div'); plate.className = 'plate'; stage.appendChild(plate);
   const hint = document.createElement('div'); hint.className = 'stage-hint';
-  if (!done && !animating && pending < 0) hint.textContent = 'לחצו על פנקייק כדי להכניס מתחתיו את התרווד';
+  if (setup) hint.textContent = 'גוררים פנקייק כדי להזיז אותו';
+  else if (!done && !animating && pending < 0) hint.textContent = 'לחצו על פנקייק כדי להכניס מתחתיו את התרווד';
   stage.appendChild(hint);
-}
-const cakeWidth = v => 22 + 74 * (v - 1) / (n - 1);   // % of the stage
-
-function spatula(v) {
-  const wrap = document.createElement('div');
-  wrap.style.cssText = 'width:100%;display:flex;flex-direction:column;align-items:center';
-  const b = document.createElement('button');
-  const bw = Math.min(cakeWidth(v) + 6, 98);
-  b.className = 'spatula';
-  b.style.width = bw + '%';
-  b.style.setProperty('--handle', ((100 - bw) / 2 / bw * 100) + '%');
-  b.setAttribute('aria-label', 'להפוך עם התרווד');
-  b.title = 'לחצו על התרווד כדי להפוך';
-  b.disabled = animating;
-  b.onclick = doFlip;
-  const go = document.createElement('button');
-  go.className = 'flip-go';
-  go.textContent = '↻ הופכים!';
-  go.disabled = animating;
-  go.style.visibility = animating ? 'hidden' : '';
-  go.onclick = doFlip;
-  wrap.append(b, go);
-  return wrap;
+  turnNumbersUpright(stage, justFlipped);
+  justFlipped = -1;
 }
 
-// Tap a pancake: the spatula goes in under it. Tap the same one again: flip.
+// Tap a pancake: the spatula goes in under it (also under the top one). Tap it again, or the spatula: flip.
 function chooseCake(i) {
   if (animating) return;
   if (pending === i) { doFlip(); return; }
-  pending = i === 0 ? -1 : i;
+  pending = i;
   render();
 }
 
-// Tap the spatula: the pancakes above it rise, turn over together and land.
-function doFlip() {
+async function doFlip() {
   if (animating || pending < 0) return;
+  const i = pending;
   animating = true;
-  render();   // disables the pancakes while flipping
-  const g2 = $('stage').querySelector('.lift');
-  const h = g2.getBoundingClientRect().height;
-  const up = -(Math.max(28, h * 0.45));
-  const a = g2.animate([
-    { transform: 'translateY(0) perspective(700px) rotateX(0deg) rotate(0deg)' },
-    { transform: `translateY(${up}px) perspective(700px) rotateX(0deg) rotate(-4deg)`, offset: 0.25 },
-    { transform: `translateY(${up * 1.3}px) perspective(700px) rotateX(90deg) rotate(0deg)`, offset: 0.5 },
-    { transform: `translateY(${up}px) perspective(700px) rotateX(180deg) rotate(4deg)`, offset: 0.75 },
-    { transform: 'translateY(0) perspective(700px) rotateX(180deg) rotate(0deg)' }
-  ], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 950, easing: 'ease-in-out', fill: 'forwards' });
-  a.onfinish = () => {
-    const i = pending;
-    animating = false; pending = -1;
-    if (phase === 'setup') stack = flip(stack, i);
-    else { history.push(stack); stack = flip(stack, i); }
-    render();
-  };
+  render();   // locks the buttons while flipping
+  await playFlip($('stage'), mode === 2);
+  animating = false; pending = -1; justFlipped = i;
+  history.push(stack);
+  stack = flip(stack, i);
+  render();
 }
 
-// Building the stack (game 1): drag a pancake to move it, tap it to use the spatula.
+// Building the stack (game 1): drag a pancake up or down to move it (no spatula here).
 const stageEl = $('stage');
 stageEl.addEventListener('pointerdown', e => {
   if (phase !== 'setup' || animating) return;
@@ -327,7 +450,6 @@ stageEl.addEventListener('pointerdown', e => {
 stageEl.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.moved && Math.abs(e.clientY - drag.y) < 8) return;
-  if (!drag.moved) pending = -1;   // moving a pancake takes the spatula out
   drag.moved = true;
   // new place = how many of the other pancakes have their middle above the pointer
   const others = [...stageEl.querySelectorAll('.cake')].filter(c => +c.dataset.i !== drag.i);
@@ -338,19 +460,42 @@ stageEl.addEventListener('pointermove', e => {
 function endDrag(e) {
   if (!drag) return;
   const d = drag; drag = null;
-  if (d.moved) render(); else if (e.type === 'pointerup') chooseCake(d.i);
+  if (d.moved) render();
 }
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', endDrag);
 
 $('minus').onclick = () => { if (n > MIN_N) { nByMode[mode] = --n; newRound(); } };
 $('plus').onclick = () => { if (n < MAX_N) { nByMode[mode] = ++n; newRound(); } };
-$('startBtn').onclick = () => { pending = -1; start = stack.slice(); history = []; phase = 'play'; render(); };
-$('undoBtn').onclick = () => { if (history.length && !animating) { pending = -1; stack = history.pop(); render(); } };
-$('retryBtn').onclick = () => { if (animating) return; pending = -1; stack = start.slice(); history = []; render(); };
-$('newBtn').onclick = newRound;
+$('startBtn').onclick = () => { pending = -1; revealMin = false; start = stack.slice(); history = []; phase = 'play'; render(); };
+$('undoBtn').onclick = () => { if (history.length && !animating) { pending = -1; revealMin = false; stack = history.pop(); render(); } };
+$('retryBtn').onclick = () => { if (animating) return; pending = -1; revealMin = false; stack = start.slice(); history = []; render(); };
+$('newBtn').onclick = () => { if (!animating) newRound(); };
+
+const history_ = window.history;   // "history" here is the list of flips
+function shareUrl() { return location.origin + location.pathname + '#stack=' + start.join(''); }
+$('shareBtn').onclick = async () => {
+  const url = shareUrl(), msg = $('shareMsg'), box = $('shareLink');
+  const text = `נסו לסדר את ערימת הפנקייקים שלי (${start.length} פנקייקים) בכמה שפחות היפוכים:`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'חידת הפנקייק', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); msg.textContent = 'הקישור הועתק – אפשר להדביק ולשלוח.'; }
+  catch { msg.textContent = 'העתיקו את הקישור:'; }
+  box.value = url; box.hidden = false; box.select();
+};
+
+// opening a shared link: #stack=31524 → game 1, ready to sort that stack
+function readSharedStack() {
+  const m = location.hash.match(/^#stack=([1-8]{3,8})$/);
+  if (!m) return null;
+  const s = m[1].split('').map(Number);
+  const ok = s.slice().sort((a, b) => a - b).every((v, i) => v === i + 1);
+  return ok && !isSorted(s) ? s : null;
+}
 
 function setMode(m) {
+  if (animating) return;
   mode = m; n = nByMode[m];
   $('tab1').setAttribute('aria-selected', m === 1);
   $('tab2').setAttribute('aria-selected', m === 2);
@@ -379,7 +524,66 @@ async function tryKey() {
 $('keyBtn').onclick = tryKey;
 $('keyInput').onkeydown = e => { if (e.key === 'Enter') tryKey(); };
 
+// ---- "what do we do here?": a 3-pancake stack to try by hand, with a line that says what to do next ----
+const demo = { s: [2, 3, 1], p: -1, flips: 0, busy: false };
+function drawDemo() {
+  const st = $('demoStage'), d = demo;
+  st.innerHTML = '';
+  const lift = document.createElement('div'); lift.className = 'lift' + (d.busy ? '' : ' armed');
+  const sortedNow = isSorted(d.s);
+  d.s.forEach((v, i) => {
+    const c = cakeEl(v, 3);
+    c.disabled = d.busy || sortedNow;
+    c.setAttribute('aria-label', `להכניס את התרווד מתחת לפנקייק ${v}`);
+    c.onclick = () => { if (d.busy) return; if (d.p === i) demoFlip(); else { d.p = i; drawDemo(); } };
+    if (d.p >= 0 && i <= d.p) {
+      lift.appendChild(c);
+      if (i === d.p) {
+        st.appendChild(lift);
+        const { wrap, blade } = spatulaEl(v, 3);
+        blade.setAttribute('aria-label', 'להפוך עם התרווד');
+        blade.disabled = d.busy;
+        blade.onclick = demoFlip;
+        st.appendChild(wrap);
+      }
+    } else st.appendChild(c);
+  });
+  const plate = document.createElement('div'); plate.className = 'plate'; st.appendChild(plate);
+  $('demoCap').textContent =
+    d.busy ? '' :
+    sortedNow ? `מסודר! 🎉 השתמשתם ${inFlips(d.flips)}. עכשיו אפשר לעבור למשחק.` :
+    d.p >= 0 ? `עכשיו לחצו על התרווד – פנקייק ${d.s[d.p]} וכל מה שמעליו יתהפכו יחד.` :
+    d.flips === 0 ? 'נסו בעצמכם: לחצו על פנקייק כלשהו – התרווד ייכנס מתחתיו.' :
+    'יפה! הערימה עוד לא מסודרת. בחרו שוב פנקייק.';
+}
+async function demoFlip() {
+  const d = demo;
+  if (d.busy || d.p < 0) return;
+  d.busy = true; drawDemo();
+  await playFlip($('demoStage'));
+  const upTo = d.p;
+  d.s = flip(d.s, d.p); d.p = -1; d.flips++; d.busy = false;
+  drawDemo(); turnNumbersUpright($('demoStage'), upTo);
+}
+function resetDemo() { if (demo.busy) return; demo.s = [2, 3, 1]; demo.p = -1; demo.flips = 0; drawDemo(); }
+$('helpBtn').onclick = () => {
+  const h = $('help');
+  h.hidden = !h.hidden;
+  $('helpBtn').setAttribute('aria-expanded', !h.hidden);
+  if (!h.hidden) resetDemo();
+};
+$('helpClose').onclick = () => $('helpBtn').click();
+$('demoAgain').onclick = resetDemo;
+
+const shared = readSharedStack();
 setMode(1);
+if (shared) {
+  n = nByMode[1] = shared.length;
+  start = shared.slice(); stack = shared.slice(); history = []; pending = -1; revealMin = false;
+  phase = 'play'; sharedIn = true;
+  render();
+}
+window.addEventListener('hashchange', () => { if (readSharedStack()) location.reload(); });
 </script>
 </body>
 </html>
