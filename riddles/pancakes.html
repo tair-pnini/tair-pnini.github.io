@@ -57,11 +57,18 @@ button { font: inherit; cursor: pointer; }
 .cake.sel { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* the spatula: a grey blade under the chosen pancake, with a wooden handle out to the side */
 .lift { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; transform-origin: 50% 50%; position: relative; z-index: 3; }
-.spatula { position: relative; height: 12px; border: 0; padding: 0; margin: 3px 0; border-radius: 3px;
+.spatula { position: relative; height: 14px; border: 0; padding: 0; margin: 4px 0 2px; border-radius: 3px; cursor: pointer;
   background: linear-gradient(180deg, #c9ced3, #8f969d); box-shadow: 0 2px 4px rgba(0,0,0,.25); animation: slideIn .25s ease-out; }
 .spatula::after { content: ""; position: absolute; top: 3px; right: 100%; width: var(--handle, 40%); height: 6px; border-radius: 3px; background: #8a5a2b; }
+.spatula::before { content: ""; position: absolute; inset: -10px 0; }   /* bigger tap area */
 .spatula:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.spatula-tip { font-size: .85rem; font-weight: 700; color: var(--accent); margin-top: -2px; }
+.flip-go { margin-top: 6px; border: 0; border-radius: 999px; padding: 6px 18px; background: var(--accent); color: #fff;
+  font-weight: 800; font-size: 1rem; box-shadow: 0 2px 6px rgba(184,102,42,.35); animation: slideIn .25s ease-out; }
+.flip-go:hover { filter: brightness(1.07); }
+/* what is about to flip: the pancakes above the spatula, raised a little and outlined */
+.lift.armed { transform: translateY(-4px); }
+.lift.armed .cake, .cake.hl { box-shadow: 0 0 0 3px rgba(184,102,42,.45), 0 3px 6px rgba(0,0,0,.15); }
+.stage-hint { font-size: .95rem; color: var(--muted); text-align: center; min-height: 1.4em; }
 @keyframes slideIn { from { transform: translateX(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.15); } }
 .spatula { animation: slideIn .25s ease-out, pulse 1.4s ease-in-out .3s infinite; }
@@ -94,8 +101,8 @@ details summary { cursor: pointer; font-weight: 600; }
     <h1>חידת הפנקייק</h1>
   </header>
 
-  <p>לוחצים על פנקייק – התרווד נכנס מתחתיו. לוחצים על התרווד – והוא הופך את כל מה שמעליו.
-     המטרה: לסדר את הערימה מהגדול (למטה) לקטן (למעלה), בכמה שפחות היפוכים.</p>
+  <p>המטרה: לסדר את הערימה מהגדול (למטה) לקטן (למעלה), בכמה שפחות היפוכים.<br>
+     איך הופכים? <b>1.</b> לוחצים על פנקייק – התרווד נכנס מתחתיו. <b>2.</b> לוחצים על "הופכים!" (או שוב על אותו פנקייק) – וכל מה שמעל התרווד מתהפך.</p>
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab1" aria-selected="true">משחק 1: הערימה שלכם</button>
@@ -144,8 +151,8 @@ details summary { cursor: pointer; font-weight: 600; }
 </main>
 
 <script>
-// ---- keyword for game 2: SHA-256 of the trimmed, lower-cased word (currently "תרווד2") ----
-const KEY_HASH = 'acb1faa09e1597c404070f8faf00767dec168460f6fe083ec1ef4cd7987380a6';
+// ---- keyword for game 2: SHA-256 of the trimmed, lower-cased word (currently "תרווד") ----
+const KEY_HASH = 'f9ed0f11d2bd94e32861ec3a0be070a5e1eb9af0f1eb5db959b65b623bcfff67';
 const MIN_N = 3, MAX_N = 8;
 
 // stack: array from top (index 0) to bottom; sorted = [1,2,...,n]
@@ -173,7 +180,7 @@ const maxFlips = n => Math.max(...dist(n).values());
 const $ = id => document.getElementById(id);
 const nByMode = { 1: 3, 2: 5 };
 let mode = 1, n = 3, phase = 'setup', start = [], stack = [], history = [], drag = null, pending = -1, animating = false;
-let unlocked = localStorage.getItem('pancake-unlocked-2') === '1';
+let unlocked = localStorage.getItem('pancake-unlocked') === '1';
 
 function shuffled(n) {
   let s;
@@ -227,7 +234,7 @@ function render() {
   stage.innerHTML = '';
   stage.classList.toggle('setup', setup);
   if (done) pending = -1;
-  const lift = document.createElement('div'); lift.className = 'lift';
+  const lift = document.createElement('div'); lift.className = 'lift' + (animating ? '' : ' armed');
   stack.forEach((v, i) => {
     const b = document.createElement('button');
     b.className = 'cake';
@@ -239,11 +246,18 @@ function render() {
     b.setAttribute('aria-label', `להכניס את התרווד מתחת לפנקייק ${v}`);
     if (!setup) b.onclick = () => chooseCake(i);
     else b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseCake(i); } };
+    // mouse hover shows which pancakes the spatula would lift
+    b.onpointerenter = e => { if (e.pointerType === 'mouse' && pending < 0 && !drag && !b.disabled)
+      [...stage.querySelectorAll('.cake')].forEach(c => c.classList.toggle('hl', +c.dataset.i <= i)); };
+    b.onpointerleave = () => stage.querySelectorAll('.cake.hl').forEach(c => c.classList.remove('hl'));
     // the pancakes above the spatula sit together in one group, so they can be lifted and turned as one
     if (pending >= 0 && i <= pending) { lift.appendChild(b); if (i === pending) { stage.appendChild(lift); stage.appendChild(spatula(v)); } }
     else stage.appendChild(b);
   });
   const plate = document.createElement('div'); plate.className = 'plate'; stage.appendChild(plate);
+  const hint = document.createElement('div'); hint.className = 'stage-hint';
+  if (!done && !animating && pending < 0) hint.textContent = 'לחצו על פנקייק כדי להכניס מתחתיו את התרווד';
+  stage.appendChild(hint);
 }
 const cakeWidth = v => 22 + 74 * (v - 1) / (n - 1);   // % of the stage
 
@@ -259,17 +273,21 @@ function spatula(v) {
   b.title = 'לחצו על התרווד כדי להפוך';
   b.disabled = animating;
   b.onclick = doFlip;
-  const tip = document.createElement('div');
-  tip.className = 'spatula-tip';
-  tip.textContent = 'לחצו על התרווד כדי להפוך';
-  wrap.append(b, tip);
+  const go = document.createElement('button');
+  go.className = 'flip-go';
+  go.textContent = '↻ הופכים!';
+  go.disabled = animating;
+  go.style.visibility = animating ? 'hidden' : '';
+  go.onclick = doFlip;
+  wrap.append(b, go);
   return wrap;
 }
 
-// Tap a pancake: the spatula goes in under it. Tap the same one again: the spatula comes out.
+// Tap a pancake: the spatula goes in under it. Tap the same one again: flip.
 function chooseCake(i) {
   if (animating) return;
-  pending = (pending === i || i === 0) ? -1 : i;
+  if (pending === i) { doFlip(); return; }
+  pending = i === 0 ? -1 : i;
   render();
 }
 
@@ -281,7 +299,6 @@ function doFlip() {
   const g2 = $('stage').querySelector('.lift');
   const h = g2.getBoundingClientRect().height;
   const up = -(Math.max(28, h * 0.45));
-  const tip = $('stage').querySelector('.spatula-tip'); if (tip) tip.style.visibility = 'hidden';
   const a = g2.animate([
     { transform: 'translateY(0) perspective(700px) rotateX(0deg) rotate(0deg)' },
     { transform: `translateY(${up}px) perspective(700px) rotateX(0deg) rotate(-4deg)`, offset: 0.25 },
@@ -353,7 +370,7 @@ async function sha256(text) {
 async function tryKey() {
   const h = await sha256($('keyInput').value.trim().toLowerCase());
   if (h === KEY_HASH) {
-    unlocked = true; localStorage.setItem('pancake-unlocked-2', '1');
+    unlocked = true; localStorage.setItem('pancake-unlocked', '1');
     $('keyMsg').textContent = ''; setMode(2);
   } else {
     $('keyMsg').textContent = 'זו לא מילת הקוד. נסו שוב.';
