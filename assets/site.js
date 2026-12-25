@@ -51,6 +51,24 @@
     '.brand{font-size:1.2rem;line-height:1.2}' +
     '.logo{width:38px;height:38px}' +
     '.acts{font-size:1rem}' +
+    '.menu{position:relative}' +
+    '.burger{width:42px;height:42px;padding:0;justify-content:center;color:var(--ink)}.burger .ic{width:24px;height:24px}' +
+    'summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}' +
+    'summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}' +
+    '.menu[open]>summary{background:#F1F5F9;color:var(--ink)}' +
+    '.drop{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:max-content;min-width:220px;max-width:calc(100vw - 32px);max-height:calc(100vh - 90px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.1);padding:10px}' +
+    '.drop b{display:block;font-size:.9rem;font-weight:600;color:var(--muted);padding:8px 12px 2px}' +
+    '.sub button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:8px;color:var(--ink);font-weight:600}' +
+    '.sub button:hover,.sub.open button{background:#F1F5F9}.sub button:focus-visible{outline:3px solid var(--accent)}' +
+    '.chev{color:var(--muted);transition:transform .2s ease}.sub.open .chev{transform:rotate(180deg)}' +
+    '.fly{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .2s ease,visibility .2s}' +
+    '.sub.open .fly{grid-template-rows:1fr;visibility:visible}' +
+    '.fly>div{overflow:hidden;min-height:0;padding-inline-start:12px}' +
+    '@media (prefers-reduced-motion:reduce){.fly,.chev{transition:none}}' +
+    '.drop a+.sub{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}' +
+    '.drop a+b{margin-top:8px;border-top:1px solid var(--line);padding-top:12px}' +
+    '.drop a{display:block;padding:9px 12px;border-radius:8px;color:var(--ink);font-weight:600}' +
+    '.drop a:hover{background:#F1F5F9}' +
     // בפלאפון: הכפתורים הופכים לאייקונים עגולים, הטקסט נשאר גדול
     '@media (max-width:560px){' +
     '.in{padding:0 16px;gap:8px}' +
@@ -74,9 +92,70 @@
     '.thanks:hover{opacity:1;color:var(--ink);text-decoration:underline;text-underline-offset:3px}' +
     '@media (max-width:560px){.in{padding:0 16px}}';
 
-  // כאן ייכנס בעתיד סרגל ניווט
+  var MENU_ICON =
+    '<svg ' + ICON_ATTRS + '><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>';
+
+  var CHEVRON = '<svg ' + ICON_ATTRS.replace('"ic"', '"ic chev"') + '><path d="m6 9 6 6 6-6"/></svg>';
+
+  // התפריט (המבורגר): להוסיף דף = להוסיף שורה
+  var MENU = [
+    // קבוצה נפתחת בסוף הרשימה, כדי ששום דבר לא יזוז מתחתיה
+    ['הוראה: 3 יח"ל', [
+      ['/math/y11/bagrut/', 'שאלות בגרות לפי נושא']
+    ]],
+    ['חידות', [
+      ['/riddles/kitten.html', 'החתלתול בחמישה חדרים'],
+      ['/riddles/pancakes.html', 'חידת הפנקייק'],
+      ['/riddles/frogs.html', 'הצפרדעים הקופצות'],
+      ['/ot-ot/', 'אות-אות 1'],
+      ['/ot-ot/2/', 'אות-אות 2']
+    ], true]
+  ];
+
   function actions(isHome) {
-    return isHome ? '' : '<a class="link" href="/" title="דף הבית">' + HOME_ICON + '<span class="lbl">דף הבית</span></a>';
+    var menu = MENU.map(function (g) {
+      var links = g[1].map(function (w) { return '<a href="' + w[0] + '">' + w[1] + '</a>'; }).join('');
+      // g[2] = קבוצה סגורה: נפתחת במעבר עכבר, ובמסך מגע בלחיצה
+      return g[2]
+        ? '<div class="sub"><button type="button" aria-expanded="false" aria-controls="fly">' + g[0] + CHEVRON + '</button><div class="fly" id="fly"><div>' + links + '</div></div></div>'
+        : '<b>' + g[0] + '</b>' + links;
+    }).join('');
+    return (isHome ? '' : '<a class="link" href="/" title="דף הבית">' + HOME_ICON + '<span class="lbl">דף הבית</span></a>') +
+      '<details class="menu"><summary class="link burger" title="תפריט" aria-label="תפריט">' + MENU_ICON + '</summary>' +
+      '<div class="drop">' + menu + '</div></details>';
+  }
+
+  // סגירת התפריט בלחיצה מחוץ לו או ב-Esc
+  function wireMenu(host) {
+    var d = host.shadowRoot.querySelector('.menu');
+    if (!d) return;
+    document.addEventListener('click', function (e) { if (e.composedPath().indexOf(d) < 0) d.open = false; });
+    host.shadowRoot.querySelectorAll('.sub').forEach(function (sub) {
+      var btn = sub.querySelector('button'), timer, openedAt = 0;
+      function set(open) {
+        clearTimeout(timer);
+        if (open && !sub.classList.contains('open')) openedAt = Date.now();
+        sub.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open);
+      }
+      // עכבר: השהיה קצרה, כדי שמעבר מקרי לא יפתח ויציאה קטנה לא תסגור
+      sub.addEventListener('pointerenter', function (e) {
+        if (e.pointerType === 'mouse') { clearTimeout(timer); timer = setTimeout(set, 80, true); }
+      });
+      sub.addEventListener('pointerleave', function (e) {
+        if (e.pointerType === 'mouse') { clearTimeout(timer); timer = setTimeout(set, 300, false); }
+      });
+      // לחיצה פותחת וסוגרת, אבל לא סוגרת מיד אחרי שהמעבר פתח
+      btn.addEventListener('click', function () {
+        var open = sub.classList.contains('open');
+        if (open && Date.now() - openedAt < 300) return;
+        set(!open);
+      });
+      d.addEventListener('toggle', function () { if (!d.open) set(false); });
+    });
+    host.shadowRoot.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); }
+    });
   }
 
   function define(name, render) {
@@ -85,6 +164,7 @@
       connectedCallback() {
         if (this.shadowRoot) return;
         this.attachShadow({ mode: 'open' }).innerHTML = render(this.hasAttribute('home'));
+        wireMenu(this);
       }
     });
   }

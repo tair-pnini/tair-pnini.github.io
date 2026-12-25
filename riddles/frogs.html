@@ -4,8 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>סימולטור קפיצות צפרדעים</title>
+    <!-- Shared site bars (<site-header>, <site-footer>) -->
+    <script src="/assets/site.js"></script>
     <style>
-        body { font-family: 'Assistant', sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+        body { font-family: 'Assistant', sans-serif; margin: 0; background-color: #f9f9f9; }
+        .page { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        site-footer { background: #fff; }
         .pond-wrapper { position: relative; overflow-x: hidden; overflow-y: hidden; margin: 40px 0; border: 1px solid #ccc; background-color: #A1DDF1; padding: 0 40px; }
         .pond { position: relative; height: 200px; width: 100%; }
         .frog-wrapper { position: absolute; bottom: 10px; width: 80px; display: flex; flex-direction: column; align-items: center; text-align: center; transform: translateX(-40px); transition: left 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
@@ -137,6 +141,8 @@
     </style>
 </head>
 <body>
+<site-header style="--tp-max:1000px"></site-header>
+<div class="page">
     <h1 style="font-size: 28px; color: #2c3e50; text-align: center; line-height: 1.6;"> חידת הצפרדעים הקופצות! 🐸🐸 <br> מומלץ להשתמש בסימולטור מהמחשב </h1>
     
     <p style="font-size: 20px; text-align: center; color: #2e7d32; font-weight: bold; margin: 15px 0;">עליך לגרום לצפרדעים להפגש, בהצלחה!</p>
@@ -741,5 +747,7 @@
             <ol id="codeList" style="padding-right: 20px; list-style-position: inside;"></ol>
         </div>
     </div>
+</div>
+<site-footer style="--tp-max:1000px"></site-footer>
 </body>
 </html>

@@ -31,6 +31,12 @@
             animation: bounce-subtle 2s infinite ease-in-out;
         }
 
+        .recs a, .acts-list a, .soft { color: #0369A1; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+        .recs { font-size: 1.125rem; line-height: 1.6; color: #475569; }
+        .recs li + li { margin-top: .75rem; }
+        .recs b { color: #1E1B4B; }
+        .recs .src { white-space: nowrap; }
+
         /* ---------- Phone layout ---------- */
         /* טקסט מוגדל (html 110%, תאיר ביקשה קצת פחות מ-120% של אתר הקהילות), שוליים צרים, כרטיסים בלי ריפוד עבה */
         @media (max-width: 640px) {
@@ -39,7 +45,8 @@
             .page-wrap { padding: 12px 16px 32px !important; align-items: flex-start !important; }
             .page-wrap .space-y-12 > * + * { margin-top: 2rem !important; }
             .hero-name { font-size: 2.8rem !important; line-height: 1.1 !important; margin-bottom: .5rem !important; }
-            .intro { font-size: 1rem !important; font-weight: 400 !important; color: #475569 !important; margin-top: .75rem !important; }
+            .intro, .about, .recs { font-size: 1rem !important; }
+            .recs .src { display: block; }
             .acts-list > * + * { margin-top: 1rem !important; }
             .acts-list > li { gap: 12px !important; }
             .acts-list > li > span { font-size: 1rem !important; text-wrap: pretty; }
@@ -85,54 +92,57 @@
                 <p class="text-2xl text-slate-700 leading-relaxed font-normal text-balance">
                     <span class="underline decoration-4 decoration-blue-200 underline-offset-8 [text-decoration-skip-ink:none]">ברוכותים הבאותים</span> לפינה הקטנה שלי ברשת.
                 </p>
-                <p class="intro text-lg text-slate-500 mt-4 font-light">
-                    המקום הזה נוצר כדי שיהיה לי לאן להעלות אתרים שאני בונה עם חברי הטוב <span class="font-semibold text-slate-700">Gemini</span>.
-                </p>
+                <p class="intro text-lg text-slate-500 mt-4">המקום הזה נוצר כדי שיהיה לי לאן להעלות דברים שאני יוצרת עם הבינה.</p>
             </header>
+
+            <!-- About -->
+            <section class="about space-y-4 text-lg text-slate-700 leading-relaxed">
+                <p>מתמטיקה היא חלק גדול ממה שאני עושה, אבל לא הכול. משמח אותי להיתקל בדברים יפים מכל מיני סוגים: חידה, שיר, מוזיקה, משחק, קיפול אוריגמי יפה, רעיון. לפעמים אני מעבירה אותם הלאה, ולפעמים מוסיפה משהו קטן משלי.</p>
+            </section>
 
             <!-- Activities -->
             <section>
                 <h2 class="text-2xl font-bold text-slate-900 mb-8 flex items-center gap-3">
                     <i data-lucide="sparkles" class="text-blue-400 w-6 h-6"></i>
-                    מה קורה אצלי בתשפ"ו:
+                    מה קורה אצלי בתשפ"ז
                 </h2>
                 <ul class="acts-list space-y-5">
                     <li class="flex items-start gap-4 text-slate-700 group">
                         <div class="mt-1 p-1 rounded-lg bg-white shadow-sm border border-slate-100 group-hover:scale-110 transition-transform text-blue-500">
                             <i data-lucide="users" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-lg leading-snug">הובלת קמ"ל מורות ומורי מתמטיקה למחוננים (יחד עם לורה)</span>
+                        <span class="text-lg leading-snug">הובלת <a href="https://gifted-teachers-il.github.io/math/" target="_blank" rel="noopener noreferrer">קהילת מורות ומורי מתמטיקה למחוננים</a> (יחד עם לירון)</span>
                     </li>
                     <li class="flex items-start gap-4 text-slate-700 group">
                         <div class="mt-1 p-1 rounded-lg bg-white shadow-sm border border-slate-100 group-hover:scale-110 transition-transform text-indigo-500">
                             <i data-lucide="school" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-lg leading-snug">הוראת מחוננים בימי שליפה במכללת אורנים</span>
+                        <span class="text-lg leading-snug">הוראה במרכז המחוננים באורנים</span>
                     </li>
                     <li class="flex items-start gap-4 text-slate-700 group">
                         <div class="mt-1 p-1 rounded-lg bg-white shadow-sm border border-slate-100 group-hover:scale-110 transition-transform text-emerald-500">
-                            <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                            <i data-lucide="pencil-ruler" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-lg leading-snug">הדרכת משחקי קופסה בחברת MindX</span>
+                        <span class="text-lg leading-snug">הוראת מתמטיקה בתיכון</span>
                     </li>
                     <li class="flex items-start gap-4 text-slate-700 group">
                         <div class="mt-1 p-1 rounded-lg bg-white shadow-sm border border-slate-100 group-hover:scale-110 transition-transform text-amber-500">
                             <i data-lucide="book-open" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-lg leading-snug">לימודי תואר שני במכללת אורנים</span>
+                        <span class="text-lg leading-snug">שנה ב' בתואר השני במכללת אורנים</span>
                     </li>
-                    <li class="flex items-start gap-4 text-slate-700 group">
-                        <div class="mt-1 p-1 rounded-lg bg-white shadow-sm border border-slate-100 group-hover:scale-110 transition-transform text-purple-500">
-                            <i data-lucide="music" class="w-5 h-5"></i>
-                        </div>
-                        <span class="text-lg leading-snug">מחקר, יצירה, מחשבה ומשחק (והרבה מוזיקה)</span>
-                    </li>
-                    <li class="flex items-start gap-4 text-slate-700 group">
-                        <div class="mt-1 p-1 rounded-lg bg-white shadow-sm border border-slate-100 group-hover:scale-110 transition-transform text-rose-500">
-                            <i data-lucide="map-pin" class="w-5 h-5"></i>
-                        </div>
-                        <span class="text-lg leading-snug">שיעורים פרטיים במתמטיקה - במפגשים פרונטליים בחיפה</span>
-                    </li>
+                </ul>
+            </section>
+
+            <!-- Recommendations -->
+            <section>
+                <h2 class="text-2xl font-bold text-slate-900 mb-6">דברים יפים של אחרים</h2>
+                <ul class="recs">
+                    <li><b>אל תוך השיר</b> – אבי אלון, דוקטור למתמטיקה ומרצה לשירה, שולח שיר בכל יום ראשון. <span class="src"><a href="https://chat.whatsapp.com/GRV6YVsEkWS3CHmQuNJwvV" target="_blank" rel="noopener noreferrer">ווטסאפ</a> · <a href="https://www.intothepoem.co.il" target="_blank" rel="noopener noreferrer">אתר</a></span></li>
+                    <li><b>אדם בן אמיתי</b> – מוזיקה שאני אוהבת, בכל יום ראשון באממה ג'ז בתל אביב. <span class="src"><a href="https://www.instagram.com/adambenamitai/" target="_blank" rel="noopener noreferrer">אינסטגרם</a> · <a href="https://tinyurl.com/AdamJoin" target="_blank" rel="noopener noreferrer">ווטסאפ</a> · <a href="https://timeout.co.il/אדם-בן-אמיתי-טור/" target="_blank" rel="noopener noreferrer">כתבה</a></span></li>
+                    <li><b><span dir="ltr">Fixed mindset</span></b> – סרטון מאויר, באנגלית. <span class="src"><a href="https://www.youtube.com/watch?v=Yl9TVbAal5s" target="_blank" rel="noopener noreferrer">לצפייה</a></span></li>
+                    <li><b>רעות ענבר</b> – ביקורת תקשורת ופוליטיקה שמעוררת מחשבה. <span class="src"><a href="https://www.instagram.com/papanyula/" target="_blank" rel="noopener noreferrer">אינסטגרם</a> · <a href="https://www.facebook.com/papanyula" target="_blank" rel="noopener noreferrer">פייסבוק</a></span></li>
+                    <li><b>חיפאית בתחתית</b> – תרבות אינדי בחיפה, לוח של מה שקורה כאן. <span class="src"><a href="https://heifait-batahtit.co.il/" target="_blank" rel="noopener noreferrer">ללוח</a></span></li>
                 </ul>
             </section>
 
@@ -163,7 +173,8 @@
                             <h3 class="text-black font-bold text-xl tracking-tight">בואו לדבר איתי</h3>
                             <i data-lucide="coffee" class="text-amber-500/60 w-5 h-5 rotate-12"></i>
                         </div>
-                        <p class="text-slate-500 text-base leading-snug">זמינה לשיתופי פעולה, שאלות או סתם שיחה.</p>
+                        <p class="text-slate-500 text-base leading-snug">השנה אני מג'נגלת מלא כדורים, אז אני פחות זמינה לשיתופי פעולה. אבל כן אשמח להצעות מעניינות ולשאר דברים טובים.</p>
+                        <p class="text-slate-500 text-base leading-snug">יש לי גם <a class="soft" href="/join.html">קבוצת ווטסאפ למשחקי קופסה</a>. היא בהפסקה כרגע, ובהמשך אמליץ בה על משחקים שאני אוהבת במיוחד ואלמד איך לשחק בהם.</p>
                         <div class="flex items-center gap-3 text-slate-800 group pt-2">
                             <i data-lucide="mail" class="text-blue-400 group-hover:scale-110 transition-transform w-5 h-5"></i>
                             <a href="mailto:tair.pnini@gmail.com" class="email text-2xl font-medium border-b-2 border-slate-100 hover:border-blue-500 transition-all tracking-tight break-all md:break-normal">

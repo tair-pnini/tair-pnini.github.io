@@ -6,6 +6,7 @@
     <title>דף עבודה: בלשי המילים</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <script src="/assets/site.js"></script>
     <style>
         body { font-family: 'Heebo', sans-serif; background-color: #f1f5f9; }
         .card { border-top: 8px solid #8b5cf6; }
@@ -18,7 +19,9 @@
         }
     </style>
 </head>
-<body class="p-4 md:p-8">
+<body>
+<site-header class="no-print" style="--tp-max:56rem"></site-header>
+<div class="p-4 md:p-8">
     <div class="max-w-4xl mx-auto bg-white shadow-2xl rounded-3xl overflow-hidden card">
         <!-- Header -->
         <div class="bg-purple-600 p-8 text-white flex justify-between items-center">
@@ -132,5 +135,7 @@
         </div>
     </div>
     <div class="text-center mt-6 text-gray-400 text-sm no-print italic">קרדיט: תאיר פניני בשיתוף Gemini 🤖</div>
+</div>
+<site-footer class="no-print" style="--tp-max:56rem"></site-footer>
 </body>
 </html>

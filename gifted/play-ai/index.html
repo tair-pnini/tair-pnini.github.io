@@ -7,6 +7,7 @@
 <title>תוצרי תלמידים · Play AI</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="/assets/site.js"></script>
 <style>
   :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f8fafc; --accent:#2563eb; }
   * { box-sizing: border-box; }
@@ -50,6 +51,7 @@
 </style>
 </head>
 <body>
+<site-header style="--tp-max:900px"></site-header>
 <div class="wrap">
   <p class="kicker">קורסי AI · מחוננים</p>
   <h1>תוצרי תלמידים</h1>
@@ -62,8 +64,9 @@
 
   <div id="list"></div>
 
-  <footer>כל הזכויות על המשחקים שמורות לתלמידים שיצרו אותם · <a href="/">תאיר פניני</a></footer>
+  <footer>כל הזכויות על המשחקים שמורות לתלמידים שיצרו אותם</footer>
 </div>
+<site-footer style="--tp-max:900px"></site-footer>
 
 <script>
 // התוצרים. שנה חדשה = מוסיפים שורות עם year חדש וגם ל-YEARS (הראשון מוצג ראשון).
