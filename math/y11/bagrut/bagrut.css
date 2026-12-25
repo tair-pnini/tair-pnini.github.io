@@ -48,6 +48,7 @@ details img{width:100%;margin-bottom:16px}
 .tag{background:#FDF0DC;color:#7A3E00;border-radius:6px;padding:1px 10px;margin-inline-end:6px}.brown{fill:#7C4A2D;stroke:var(--ink);stroke-width:2}.gray{fill:#A8B2C0;stroke:var(--ink);stroke-width:2}.pick h3{color:var(--ink);font-size:1.1rem;margin:0;padding:16px 0 8px;border-top:1px solid var(--line)}
 .fr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:12px 0;border-top:1px solid var(--line)}details .fr img{height:auto;max-width:100%;margin:0}
 .card b{color:var(--accent)}.card .go{color:var(--accent);font-weight:700;margin-top:6px}.card:hover b,.card:hover .go{text-decoration:underline}
+.sum{border:1px solid var(--line);border-radius:12px;padding:12px 20px;margin:12px 0}.sum a{font-weight:700}
 /* Phone layout */
 @media (max-width:640px){html{font-size:110%}main{padding:16px 16px 36px}h1{font-size:1.7rem}.q{padding:16px}.acts .btn,.q .btn{width:100%;text-align:center}.data td,.data th{padding:5px 8px;min-width:32px}}
 @media print{@page{size:A4;margin:12mm 14mm}site-header,site-footer,.noprint{display:none}main{max-width:none;padding:0}body{font-size:11pt;line-height:1.4;display:block}
