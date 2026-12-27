@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מי המזויף?</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
+<style>
+:root{--ink:#26233A;--purple:#5B34AD;--lilac:#E9E1FB;--coral:#C93F20;--mint:#0E7568;--mints:#CFF3EC;--sun:#FFEFC2;--line:#CFC6E6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#FCFBFF;color:var(--ink);font:400 1.25rem/1.5 Assistant,"Segoe UI",Arial,sans-serif}
+main{max-width:62rem;margin:0 auto;padding:20px 16px 60px}
+h1{margin:0;font-size:2.4rem;color:var(--purple);line-height:1.15}h2{margin:0 0 10px;font-size:1.7rem;color:var(--purple)}
+p{margin:.4em 0 .9em}
+button,input,textarea{font:600 1.2rem Assistant,sans-serif;color:var(--ink)}
+input,textarea{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
+button{min-height:48px;padding:.3em 1.2em;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+button.main{background:var(--purple);border-color:var(--purple);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2C8FE0;outline-offset:2px}
+.name{max-width:24rem;margin:16px 0 26px}label{font-weight:700;display:block;margin-bottom:4px}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;margin:0 0 24px}
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.pic{padding:0;border-width:4px;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.pic img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:#F4F1FB}
+.pic span{padding:4px;font-size:1.4rem;font-weight:800;width:100%}
+.pic[aria-pressed=true]{border-color:var(--coral)}.pic[aria-pressed=true] span{background:var(--coral);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.msg{font-weight:700}.ok{color:var(--mint)}.bad{color:var(--coral)}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:16px 0}
+.g{display:flex;gap:12px;align-items:center;width:100%;text-align:start;margin:8px 0;font-size:1.35rem}
+.g b{color:var(--purple);min-width:6rem}.g i{font-style:normal;margin-inline-start:auto;white-space:nowrap}
+.g[aria-pressed=true]{background:var(--mints);border-color:var(--mint)}
+.note{background:var(--sun);border-radius:12px;padding:10px 14px;font-weight:700}
+@media(max-width:640px){.card{padding:10px}.pics{gap:6px}.g{flex-wrap:wrap}h1{font-size:2.1rem}}
+</style>
+</head>
+<body>
+<main>
+<section id="student" hidden>
+  <h1>מי המזויף?</h1>
+  <p>בכל תחנה שתי תמונות שומרות על חוק סודי, ואחת שוברת אותו.</p>
+  <div class="name"><label for="nm">שם פרטי</label><input id="nm" maxlength="30" autocomplete="off"></div>
+  <div id="cards"></div>
+</section>
+<section id="teacher" hidden>
+  <h1>מי המזויף? חושפים</h1>
+  <form id="login" class="name"><label for="key">מילת קוד</label><input id="key" type="password" autocomplete="off"><div class="row"><button class="main">כניסה</button><span class="msg bad" id="lerr"></span></div></form>
+  <div id="review" hidden>
+    <div class="bar"><button id="prev">הקודמת</button><b id="pos"></b><button id="next">הבאה</button></div>
+    <div id="station" class="card"></div>
+    <div class="row"><button id="refresh">רענון ניחושים</button><button id="score">טבלת ניקוד</button><span class="msg" id="rmsg"></span></div>
+    <div id="board" class="card" style="margin-top:20px" hidden></div>
+  </div>
+</section>
+</main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbw5748qjtDO5iURpmxwGcHd7US_2UWcPSXtBYe8eCNfEQn07jSqJ9momzxpK3r5qN_hHg/exec';
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('fake-'+k));localStorage.setItem('fake-'+k,JSON.stringify(v))}catch(e){return null}};
+async function api(q){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(q)});   // text/plain, בלי preflight
+  const d=await r.json();if(!d.ok)throw new Error(d.error||'שגיאה');return d;
+}
+let groups=[];
+function pics(g,pick,on){
+  const box=el('div',{className:'pics'});
+  g.imgs.forEach((src,i)=>{
+    const b=el('button',{type:'button',className:'pic',onclick:()=>on(i+1)},el('img',{src:'img/'+src,alt:'תחנה '+g.id+', תמונה '+(i+1)}),el('span',{textContent:i+1}));
+    b.setAttribute('aria-pressed',pick===i+1);box.append(b);
+  });
+  return box;
+}
+const mark=(box,n)=>[...box.children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n));
+
+function student(){
+  $('student').hidden=false;
+  let token=store('token');if(!token){token=crypto.randomUUID();store('token',token)}
+  $('nm').value=store('name')||'';$('nm').oninput=()=>store('name',$('nm').value);
+  if(!groups.length){$('cards').append(el('p',{className:'note',textContent:'התמונות בדרך. רעננו בעוד רגע.'}));return}
+  groups.forEach(g=>{
+    const st=store('g'+g.id)||{pick:0,rule:''},save=()=>store('g'+g.id,st);
+    const ta=el('textarea',{rows:2,maxLength:300,id:'r'+g.id,value:st.rule});
+    const msg=el('span',{className:'msg'}),btn=el('button',{className:'main',textContent:st.sent?'עדכון':'שליחה'});
+    if(st.sent){msg.textContent='נשלח';msg.classList.add('ok')}
+    const changed=()=>{msg.textContent='';save()};
+    ta.oninput=()=>{st.rule=ta.value;changed()};
+    const box=pics(g,st.pick,n=>{st.pick=n;mark(box,n);changed()});
+    btn.onclick=async()=>{
+      const say=(t,ok)=>{msg.textContent=t;msg.className='msg '+(ok?'ok':'bad')};
+      const name=$('nm').value.trim();
+      if(!name){say('צריך לכתוב שם למעלה');$('nm').focus();return}
+      if(!st.pick){say('לחצו על התמונה המזויפת');return}
+      btn.disabled=true;say('שולח...',true);
+      try{await api({a:'fakeSend',token,name,g:g.id,pick:st.pick,rule:st.rule});st.sent=true;save();btn.textContent='עדכון';say('נשלח',true)}
+      catch(e){say('לא נשלח. נסו שוב. '+(e.message||''))}
+      btn.disabled=false;
+    };
+    $('cards').append(el('div',{className:'card'},el('h2',{textContent:'תחנה '+g.id}),el('label',{textContent:'מי המזויפת? לחצו עליה'}),box,
+      el('label',{htmlFor:'r'+g.id,textContent:'מה החוק הסודי?'}),ta,el('div',{className:'row'},btn,msg)));
+  });
+}
+
+let rows=[],at=0,key='',open=false;
+const ans=()=>store('answers')||{};               // {g:{fake:n, ok:[names]}} – נשמר רק אצל המורה
+function setAns(g,f){const a=ans();a[g]=a[g]||{fake:0,ok:[]};f(a[g]);store('answers',a)}
+const id=r=>r.name+'|'+r.rule;
+function station(){
+  const s=$('station');s.replaceChildren();
+  if(!groups.length){s.append(el('p',{textContent:'עוד אין תמונות.'}));return}
+  const g=groups[at],a=ans()[g.id]||{fake:0,ok:[]},rs=rows.filter(r=>r.g===g.id);
+  $('pos').textContent=(at+1)+' מתוך '+groups.length;$('prev').disabled=!at;$('next').disabled=at===groups.length-1;
+  s.append(el('h2',{textContent:'תחנה '+g.id+' · '+rs.length+' ניחושים'}));
+  s.append(pics(g,a.fake,n=>{setAns(g.id,x=>x.fake=x.fake===n?0:n);station()}));
+  if(!open){s.append(el('button',{className:'main',textContent:'להראות מה ניחשו',onclick:()=>{open=true;station()}}));return}
+  s.append(el('p',{className:'note',textContent:a.fake?'לחצו על כל מי שגילה את החוק':'קראו את הניחושים, ואז לחצו למעלה על התמונה המזויפת'}));
+  rs.forEach(r=>{
+    const b=el('button',{type:'button',className:'g',onclick:()=>{setAns(g.id,x=>{x.ok=x.ok.includes(id(r))?x.ok.filter(v=>v!==id(r)):[...x.ok,id(r)]});station()}},
+      el('b',{textContent:r.name}),el('span',{textContent:r.rule||'(בלי חוק)'}),el('i',{textContent:'תמונה '+r.pick+(a.fake?(r.pick===a.fake?' ✓':' ✗'):'')}));
+    b.setAttribute('aria-pressed',a.ok.includes(id(r)));s.append(b);
+  });
+  const n=rs.filter(r=>a.ok.includes(id(r))).length;
+  if(a.fake&&n&&n<rs.length)s.append(el('p',{className:'note',textContent:'רק חלק גילו את החוק: 3 נקודות ליוצרים!'}));
+}
+function board(){
+  const a=ans(),sc={};
+  rows.forEach(r=>{const x=a[r.g]||{ok:[]};sc[r.name]=(sc[r.name]||0)+(x.fake===r.pick?1:0)+(x.ok.includes(id(r))?2:0)});
+  $('board').replaceChildren(el('h2',{textContent:'ניקוד על ניחושים'}),...Object.entries(sc).sort((p,q)=>q[1]-p[1]).map(([n,v])=>el('div',{className:'g'},el('b',{textContent:n}),el('span',{textContent:v}))));
+}
+async function load(){rows=(await api({a:'fakeList',key})).rows;station();if(!$('board').hidden)board()}
+function teacher(){
+  $('teacher').hidden=false;
+  $('login').onsubmit=async e=>{e.preventDefault();key=$('key').value.trim();$('lerr').textContent='';
+    try{await load();$('login').hidden=true;$('review').hidden=false}catch(x){$('lerr').textContent=x.message}};
+  $('prev').onclick=()=>{at--;open=false;station()};$('next').onclick=()=>{at++;open=false;station()};
+  $('refresh').onclick=async()=>{$('rmsg').textContent='טוען...';try{await load();$('rmsg').textContent=''}catch(x){$('rmsg').textContent=x.message}};
+  $('score').onclick=()=>{$('board').hidden=!$('board').hidden;board()};
+}
+addEventListener('hashchange',()=>location.reload());
+fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{groups=d.groups}).catch(()=>{}).then(()=>location.hash==='#teacher'?teacher():student());
+</script>
+</body>
+</html>
