@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מעבדת פייתון: משתנים, קלט-פלט ותנאים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="/assets/site.js"></script>
+<style>
+:root{--ink:#1E1B4B;--text:#334155;--muted:#5B6B80;--line:#D9E1EA;--accent:#0369A1;--soft:#F1F5F9;--warm:#9A4A12;--mono:"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-padding-top:140px}
+body{margin:0;background:#FBFCFD;color:var(--text);font:400 1.125rem/1.65 Assistant,system-ui,sans-serif}
+main{max-width:52rem;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:2rem;line-height:1.25;color:var(--ink);margin:.4em 0}
+h2{font-size:1.6rem;line-height:1.3;color:var(--ink);margin:2.4em 0 .3em;padding-top:1em;border-top:2px solid var(--line)}
+h3{font-size:1.25rem;color:var(--ink);margin:1.8em 0 .3em}
+p{margin:.4em 0}ul,ol{margin:.4em 0;padding-inline-start:1.5em}li{margin:.25em 0}
+code{font-family:var(--mono);font-size:.88em;background:#E8EEF4;border-radius:5px;padding:.1em .35em;unicode-bidi:isolate}
+.bar{position:sticky;top:67px;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.bar>div{max-width:52rem;margin:0 auto;padding:8px 20px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.bar a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.bar a:hover{text-decoration:underline}
+#state{margin-inline-start:auto;font-weight:600;color:var(--warm)}#state.ok{color:#166534}
+button{font:600 1rem Assistant,sans-serif;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:.4em .9em;cursor:pointer;min-height:40px}
+button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid #38BDF8;outline-offset:2px}
+.guess p:first-child{color:var(--warm)}
+.ans{display:flex;gap:10px;align-items:flex-start;margin:.4em 0}.ans span{padding-top:.35em;white-space:nowrap;font-weight:600}
+.ans textarea{flex:1;min-width:0;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.35em .6em;resize:none;overflow:hidden;background:#fff}
+.blank{font:inherit;color:var(--ink);border:0;border-bottom:2px solid #94A3B8;background:transparent;width:11em;max-width:100%;padding:0 .3em}
+.cell{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.ed{display:flex;direction:ltr;background:#F4F7FA}
+.nums{font:400 1rem/1.6 var(--mono);color:#8290A3;text-align:right;padding:12px 8px 12px 12px;user-select:none;white-space:pre}
+.nums b{color:#fff;background:#B42318;border-radius:4px;padding:0 3px;margin:0 -3px}
+.src{flex:1;min-width:0;border:0;resize:none;background:transparent;color:#1F2A37;font:400 1rem/1.6 var(--mono);padding:12px 12px 12px 4px;white-space:pre;overflow-x:auto;overflow-y:hidden;tab-size:4}
+.src:focus{outline:none}.ed:focus-within{box-shadow:inset 0 0 0 2px #38BDF8}
+.acts{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.run{background:var(--accent);border-color:var(--accent);color:#fff}.run:hover{background:#075985}
+.stop{background:#B42318;border-color:#B42318;color:#fff}.stop:hover{background:#8F1C13}
+.back{margin-inline-start:auto;color:var(--muted);border-color:transparent}
+.out{direction:ltr;text-align:left;font:400 1rem/1.6 var(--mono);padding:10px 14px;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;color:#1F2A37}
+.out:empty{display:none}
+.out .o{unicode-bidi:plaintext}
+.err{color:#8F1C13;overflow-x:auto;white-space:pre}.err b{display:block;white-space:pre-wrap;font-weight:600}
+.hint{direction:rtl;text-align:right;font:400 1.05rem/1.6 Assistant,sans-serif;white-space:normal;margin-top:6px}
+.hint summary{cursor:pointer;color:var(--accent);font-weight:600}
+.note{direction:rtl;text-align:right;font-family:Assistant,sans-serif;color:var(--warm);white-space:normal}
+.ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.ask input{font:inherit;border:2px solid var(--accent);border-radius:8px;padding:.25em .5em;flex:1 1 9em;min-width:0}
+.finish{margin-top:48px;border-top:2px solid var(--line);padding-top:20px}
+.finish input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:.35em .6em}
+.finish div{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+@media(max-width:640px){html{font-size:112%}main{padding:14px 14px 60px}h1{font-size:1.65rem}.bar{top:59px}.bar>div{padding:6px 14px;gap:4px 14px;font-size:.95rem}.bar a[href='#s3'],.bar a[href='#s6']{display:none}#state{font-size:.9rem}.ans{flex-direction:column;gap:2px}.ans textarea{width:100%}html{scroll-padding-top:170px}}
+</style>
+</head>
+<body>
+<site-header style="--tp-max:52rem"></site-header>
+<nav class="bar" aria-label="תחנות"><div><a href="#s1">תחנה 1</a><a href="#s2">תחנה 2</a><a href="#s3">עצירה משותפת</a><a href="#s4">תחנה 3</a><a href="#s5">מעבדת אתגר</a><a href="#s6">לפני שיוצאים</a><span id="state" role="status">פייתון נטען…</span></div></nav>
+<main>
+<div class="txt"><h1>🧪 מעבדת פייתון: משתנים, קלט-פלט ותנאים</h1>
+<p><b>איך עובדים במעבדה?</b> כמו מדענים: קודם <b>מנחשים</b>, אחר כך <b>מריצים</b>, ורק אז <b>מסיקים</b>.</p>
+<p>אל תדלגו על הניחוש. גם ניחוש לא נכון הוא חלק מהמעבדה, ובדרך כלל דווקא ממנו לומדים הכי הרבה.</p>
+<p><b>שלושה צבעים בכל תחנה:</b></p>
+<ul>
+<li>🟢 <b>ליבה</b> – כולם עושים, לפי הסדר.</li>
+<li>🟡 <b>תרגול</b> – עוד ניסויים, וקוד קצר שכותבים בעצמכם. <b>כשהכיתה עוברת לתחנה הבאה, עוברים איתה</b>, גם אם נשאר צהוב.</li>
+<li>🔴 <b>מעבדת אתגר</b> – למי שסיים. אין רמזים, רק בעיה טובה.</li>
+</ul>
+<p><b>הרצת תא:</b> לוחצים על <b>▶ הרצה</b> מתחת לקוד, או <code dir="ltr">Shift + Enter</code>. הסדר חשוב: תא משתמש במשתנים שנוצרו בתאים שכבר הרצתם.</p></div>
+<div class="txt"><h2 id="s1">🧪 תחנה 1: משתנים וטיפוסים</h2>
+<p>משתנה הוא "קופסה עם שם" ששומרת ערך. לכל ערך יש <b>טיפוס</b>: מספר שלם, מספר עשרוני, טקסט ועוד.</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 1.1 – מה בקופסה?</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> מה יודפס בכל אחת מארבע השורות?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a1" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c1"><script type="text/plain">a = 7
+b = 2.5
+c = "7"
+d = True
+print(type(a))
+print(type(b))
+print(type(c))
+print(type(d))</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b></p>
+<ul>
+<li><code dir="ltr">int</code> הוא <input class="blank" data-a="a2" aria-label="השלמה" autocomplete="off"> , <code dir="ltr">float</code> הוא <input class="blank" data-a="a3" aria-label="השלמה" autocomplete="off"> , <code dir="ltr">str</code> הוא <input class="blank" data-a="a4" aria-label="השלמה" autocomplete="off"> , <code dir="ltr">bool</code> הוא <input class="blank" data-a="a5" aria-label="השלמה" autocomplete="off"> .</li>
+<li>מה שקובע אם <code dir="ltr">7</code> הוא מספר או טקסט הוא <input class="blank" data-a="a6" aria-label="השלמה" autocomplete="off"> .</li>
+</ul></div>
+<div class="txt exp"><h3>🟢 ניסוי 1.2 – אותו פלוס, תוצאה אחרת</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> מה יודפס בכל שורה?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a7" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c2"><script type="text/plain">print(5 + 3)
+print("5" + "3")
+print("5" * 3)
+print(5 * 3)</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> כש-<code dir="ltr">+</code> פועל על מחרוזות הוא לא מחבר אלא <input class="blank" data-a="a8" aria-label="השלמה" autocomplete="off"> . כש-<code dir="ltr">*</code> פועל על מחרוזת ומספר הוא <input class="blank" data-a="a9" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 1.3 – לשבור בכוונה 💥</h3></div>
+<div class="txt"><p>הריצו. <b>התא יקרוס, וזה בסדר!</b> קראו את השורה האחרונה בהודעת השגיאה (בדרך כלל היא החשובה).</p></div>
+<div class="cell" data-c="c3"><script type="text/plain">age = 13
+print("אני בן " + age)</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b></p>
+<ul>
+<li>שם השגיאה: <input class="blank" data-a="a10" aria-label="השלמה" autocomplete="off"> . במילים שלי, פייתון התלונן ש- <input class="blank" data-a="a11" aria-label="השלמה" autocomplete="off"> .</li>
+<li>תקנו את התא בשתי דרכים שונות: (1) בעזרת <code dir="ltr">str()</code> (2) בעזרת פסיק בתוך <code dir="ltr">print</code>.</li>
+</ul></div>
+<div class="txt exp"><h3>🟡 ניסוי 1.4 – המרות</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> לכל שורה: מה יודפס, או שתהיה שגיאה?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a12" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c4"><script type="text/plain">print(int("42") + 1)
+print(float("2.5") * 2)
+print(int(3.99))
+print(str(10) + str(10))
+print(int("3.5"))</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> <code dir="ltr">int(3.99)</code> נותן <input class="blank" data-a="a13" aria-label="השלמה" autocomplete="off"> , כלומר <code dir="ltr">int</code> לא מעגל אלא <input class="blank" data-a="a14" aria-label="השלמה" autocomplete="off"> . <code dir="ltr">int(&quot;3.5&quot;)</code> נכשל כי <input class="blank" data-a="a15" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 1.5 – חילוק, ועוד חילוק, ועוד חילוק</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> מה יודפס בכל שורה?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a16" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c5"><script type="text/plain">print(17 / 5)
+print(17 // 5)
+print(17 % 5)
+print(2 ** 10)</script></div>
+<div class="txt"><p>🔬 <b>חקירה:</b> שנו את 17 ואת 5 למספרים אחרים והריצו שוב ושוב, עד שאתם בטוחים מה עושים <code dir="ltr">//</code> ו-<code dir="ltr">%</code>.</p>
+<p>(נסו גם מספר קטן חלקי מספר גדול, למשל <code dir="ltr">3 % 10</code>.)</p></div>
+<div class="cell" data-c="c6"><script type="text/plain">x = 17
+y = 5
+print(x, "//", y, "=", x // y)
+print(x, "%", y, "=", x % y)</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> <code dir="ltr">//</code> מחזיר את <input class="blank" data-a="a17" aria-label="השלמה" autocomplete="off"> , ו-<code dir="ltr">%</code> מחזיר את <input class="blank" data-a="a18" aria-label="השלמה" autocomplete="off"> . איך <code dir="ltr">% 10</code> עוזר למצוא את ספרת האחדות של מספר? <input class="blank" data-a="a19" aria-label="השלמה" autocomplete="off"></p></div>
+<div class="txt"><h3>🔴 אתגרי תחנה 1</h3>
+<ol>
+<li><b>החלפה:</b> יש <code dir="ltr">a = 5</code> ו-<code dir="ltr">b = 9</code>. החליפו ביניהם כך ש-<code dir="ltr">a</code> יהיה 9 ו-<code dir="ltr">b</code> יהיה 5. אחר כך: האם אפשר <b>בלי משתנה שלישי</b>? (יש לפחות שתי דרכים.)</li>
+<li><b>מכונת זמן:</b> בהינתן <code dir="ltr">seconds = 100000</code>, חשבו כמה ימים, שעות, דקות ושניות זה, בעזרת <code dir="ltr">//</code> ו-<code dir="ltr">%</code> בלבד. <b>בונוס:</b> ומה עם מיליון שניות, כולל שבועות?</li>
+</ol></div>
+<div class="cell" data-c="c7"><script type="text/plain">a = 5
+b = 9
+# החלפה כאן
+
+print("a =", a, " b =", b)</script></div>
+<div class="cell" data-c="c8"><script type="text/plain">seconds = 100000
+# חשבו כאן</script></div>
+<div class="txt"><h2 id="s2">🧪 תחנה 2: קלט ופלט</h2>
+<p><code dir="ltr">input</code> שואל את המשתמש שאלה ומחכה לתשובה. <code dir="ltr">print</code> מציג על המסך.</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 2.1 – המחשבון השבור</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> הקלידו 5 ואחר כך 3. מה יודפס?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a20" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c9"><script type="text/plain">a = input("מספר ראשון: ")
+b = input("מספר שני: ")
+print("הסכום הוא", a + b)</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> <code dir="ltr">input</code> תמיד מחזיר <input class="blank" data-a="a21" aria-label="השלמה" autocomplete="off"> , גם כשמקלידים מספר. כדי לחשב צריך <input class="blank" data-a="a22" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt"><p>🔧 <b>תקנו</b> את התא שלמעלה כך שיחשב באמת. רמז: <code dir="ltr">int(input(...))</code>.</p></div>
+<div class="txt exp"><h3>🟡 ניסוי 2.2 – שלוש דרכים להדפיס</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> האם שלוש השורות ידפיסו בדיוק אותו דבר? שימו לב לרווחים.</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a23" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c10"><script type="text/plain">name = "נועה"
+age = 13
+print("שלום", name, "את בת", age)
+print("שלום " + name + " את בת " + str(age))
+print(f"שלום {name} את בת {age}")</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> בשורה עם פסיקים פייתון מוסיף <input class="blank" data-a="a24" aria-label="השלמה" autocomplete="off"> לבד. בשורה עם <code dir="ltr">f</code> לפני המרכאות, מה שבתוך <code dir="ltr">{ }</code> <input class="blank" data-a="a25" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt"><h3>🟡 תרגול 2 – כתבו בעצמכם</h3>
+<ol>
+<li>קלטו שם ועיר, והדפיסו: <code dir="ltr">קוראים לי דנה ואני גרה בחיפה.</code> (התאימו את המשפט לעצמכם.)</li>
+<li>קלטו אורך ורוחב של מלבן (מספרים שלמים), והדפיסו את השטח ואת ההיקף.</li>
+<li>קלטו שני ציונים והדפיסו את הממוצע. (מה קורה עם 80 ו-85? האם הממוצע הוא <code dir="ltr">int</code> או <code dir="ltr">float</code>?)</li>
+</ol></div>
+<div class="cell" data-c="c11"><script type="text/plain"># 1</script></div>
+<div class="cell" data-c="c12"><script type="text/plain"># 2</script></div>
+<div class="cell" data-c="c13"><script type="text/plain"># 3</script></div>
+<div class="txt"><h3>🔴 אתגרי תחנה 2</h3>
+<ol>
+<li><b>מפרק המספרים:</b> קלטו מספר תלת-ספרתי (למשל 357) והדפיסו את ספרת המאות, העשרות והאחדות בנפרד, ואת סכום הספרות. <b>בלי</b> להפוך אותו למחרוזת!</li>
+<li><b>המספר ההפוך:</b> מאותו מספר, בנו את המספר ההפוך (357 ← 753) כ<b>מספר</b> ולא כטקסט. הדפיסו את ההפרש בין המספר להפוך שלו. נסו כמה מספרים: מה מיוחד בהפרשים? (רמז: חלקו אותם ב-99.)</li>
+</ol></div>
+<div class="cell" data-c="c14"><script type="text/plain"># אתגר 1</script></div>
+<div class="cell" data-c="c15"><script type="text/plain"># אתגר 2</script></div>
+<div class="txt"><h2 id="s3">⏸️ עצירה משותפת</h2>
+<p>לפני שממשיכים: מה שני הדברים הכי מפתיעים שגיליתם עד עכשיו? רשמו אותם כאן ונדבר עליהם יחד.</p>
+<label class="ans"><span>✏️ 1.</span><textarea rows="1" data-a="a26" aria-label="תשובה"></textarea></label>
+<label class="ans"><span>✏️ 2.</span><textarea rows="1" data-a="a27" aria-label="תשובה"></textarea></label></div>
+<div class="txt"><h2 id="s4">🧪 תחנה 3: תנאים – המחשב מחליט</h2>
+<p><code dir="ltr">if</code> בודק תנאי. אם הוא נכון, הבלוק שמתחתיו (עם ההזחה) רץ. <code dir="ltr">else</code> רץ כשהתנאי לא נכון.</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 3.1 – השער</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> מה יודפס עבור הקלט 15? ועבור 18? ועבור 20?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a28" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c16"><script type="text/plain">age = int(input("בן/בת כמה את/ה? "))
+if age >= 18:
+    print("אפשר להיכנס")
+else:
+    print("עוד לא")
+print("להתראות!")</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> השורה <code dir="ltr">להתראות!</code> מודפסת <input class="blank" data-a="a29" aria-label="השלמה" autocomplete="off"> , כי <input class="blank" data-a="a30" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt"><p>🔧 <b>שנו:</b> (א) הפכו את <code dir="ltr">&gt;=</code> ל-<code dir="ltr">&gt;</code>. מה השתנה, ולאיזה קלט בדיוק? (ב) הזיזו את <code dir="ltr">print(&quot;להתראות!&quot;)</code> ארבעה רווחים ימינה. מה קרה עכשיו?</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 3.2 – לשבור בכוונה 💥</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> לפני שמריצים: מה לדעתכם לא בסדר בקוד הזה?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a31" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c17"><script type="text/plain">x = 5
+if x = 5:
+    print("חמש!")</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> <code dir="ltr">=</code> פירושו <input class="blank" data-a="a32" aria-label="השלמה" autocomplete="off"> , ו-<code dir="ltr">==</code> פירושו <input class="blank" data-a="a33" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 3.3 – שלושה <code dir="ltr">if</code> מול <code dir="ltr">elif</code></h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> ציון 95. מה ידפיס כל אחד משני התאים?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a34" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c18"><script type="text/plain">grade = 95
+if grade >= 90:
+    print("מצוין")
+if grade >= 75:
+    print("טוב מאוד")
+if grade >= 55:
+    print("עבר")</script></div>
+<div class="cell" data-c="c19"><script type="text/plain">grade = 95
+if grade >= 90:
+    print("מצוין")
+elif grade >= 75:
+    print("טוב מאוד")
+elif grade >= 55:
+    print("עבר")
+else:
+    print("לא עבר")</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> ב-<code dir="ltr">elif</code>, ברגע שתנאי אחד נכון <input class="blank" data-a="a35" aria-label="השלמה" autocomplete="off"> . לכן <input class="blank" data-a="a36" aria-label="השלמה" autocomplete="off"> חשוב מאוד.</p></div>
+<div class="txt"><p>🔧 <b>שברו:</b> בתא השני, הפכו את הסדר. שימו את <code dir="ltr">grade &gt;= 55</code> ראשון. מה מקבל עכשיו תלמיד עם 95?</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 3.4 – השוואה מוזרה</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> True או False בכל שורה?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a37" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c20"><script type="text/plain">print(10 > 2)
+print("10" > "2")
+print("apple" < "banana")
+print("Zebra" < "apple")</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> מחרוזות מושוות <input class="blank" data-a="a38" aria-label="השלמה" autocomplete="off"> , תו אחרי תו, ולכן <code dir="ltr">&quot;10&quot; &gt; &quot;2&quot;</code> הוא <input class="blank" data-a="a39" aria-label="השלמה" autocomplete="off"> . זאת עוד סיבה לזכור <code dir="ltr">int(input(...))</code>.</p></div>
+<div class="txt exp"><h3>🟢 ניסוי 3.5 – and, or, not</h3></div>
+<div class="guess"><p>🔮 <b>ניחוש:</b> עבור age = 14 ו-has_ticket = False: מה יודפס בכל שורה?</p>
+<label class="ans"><span>✏️ הניחוש שלי</span><textarea rows="1" data-a="a40" aria-label="תשובה"></textarea></label></div>
+<div class="cell" data-c="c21"><script type="text/plain">age = 14
+has_ticket = False
+print(age > 12 and has_ticket)
+print(age > 12 or has_ticket)
+print(not has_ticket)
+print(10 < age < 18)</script></div>
+<div class="found"><p>📝 <b>מה גיליתי? השלימו:</b> <code dir="ltr">and</code> נכון רק כש- <input class="blank" data-a="a41" aria-label="השלמה" autocomplete="off"> . <code dir="ltr">or</code> נכון כש- <input class="blank" data-a="a42" aria-label="השלמה" autocomplete="off"> . בפייתון מותר לכתוב <code dir="ltr">10 &lt; age &lt; 18</code>, וזה אומר <input class="blank" data-a="a43" aria-label="השלמה" autocomplete="off"> .</p></div>
+<div class="txt"><h3>🟡 תרגול 3 – כתבו בעצמכם</h3>
+<ol>
+<li><b>זוגי?</b> קלטו מספר שלם והדפיסו אם הוא זוגי או אי-זוגי.</li>
+<li><b>מתחלק:</b> קלטו מספר. אם הוא <b>לא</b> זוגי, בדקו אם הוא מתחלק ב-3. אם הוא <b>כן</b> זוגי, בדקו אם הוא מתחלק ב-5. בכל מקרה הדפיסו את המספר עצמו בסוף.</li>
+<li><b>כרטיס לקולנוע:</b> מחיר רגיל 45 ₪. חיילים וסטודנטים: 10% הנחה. חבר מועדון: 30 ₪. גמלאים (מעל 75) בימי שלישי: 10 ₪. קלטו את הנתונים הדרושים והדפיסו את המחיר. <b>לפני שכותבים:</b> מה קורה עם חייל שהוא גם חבר מועדון? החליטו, וכתבו את ההחלטה בהערה.</li>
+<li>🔴 <b>מחרוזת מיוחדת</b> (אתגר): <code dir="ltr">word[0]</code> הוא התו הראשון במחרוזת, ו-<code dir="ltr">word[-1]</code> הוא האחרון. למשל, אם <code dir="ltr">word = &quot;python&quot;</code> אז <code dir="ltr">word[0]</code> הוא <code dir="ltr">&quot;p&quot;</code> ו-<code dir="ltr">word[-1]</code> הוא <code dir="ltr">&quot;n&quot;</code>. מחרוזת "מיוחדת" מתחילה ונגמרת באותו תו (למשל <code dir="ltr">dguihd</code>). אם היא לא מיוחדת, בדקו אם היא "כמעט מיוחדת": התו השני והתו שלפני האחרון זהים (למשל <code dir="ltr">kgirdfgh</code>).</li>
+</ol></div>
+<div class="cell" data-c="c22"><script type="text/plain"># 1</script></div>
+<div class="cell" data-c="c23"><script type="text/plain"># 2</script></div>
+<div class="cell" data-c="c24"><script type="text/plain"># 3</script></div>
+<div class="cell" data-c="c25"><script type="text/plain"># 4</script></div>
+<div class="txt"><h2 id="s5">🔴 מעבדת אתגר: תנאים</h2>
+<p>בחרו אתגר אחד ותתעמקו בו. בכל אתגר יש <b>הפתעה</b>, אל תפספסו אותה.</p>
+<p>אחרי שהקוד עובד: <b>נסו לשבור אותו</b> בקלט שלא חשבתם עליו, ואז תקנו.</p></div>
+<div class="txt"><h3>🔴 אתגר א – אבן, נייר, מספריים... בשלושה ענפים?</h3>
+<p>0 = אבן, 1 = נייר, 2 = מספריים. שני שחקנים בוחרים מספר.</p>
+<ol>
+<li>כתבו תוכנית שמדפיסה: תיקו / שחקן 1 ניצח / שחקן 2 ניצח. (כמה מקרים יש? כמה <code dir="ltr">if</code> כתבתם?)</li>
+<li>עכשיו חשבו את <code dir="ltr">(p1 - p2) % 3</code> לכל 9 הצירופים, ומלאו טבלה. מה גיליתם?</li>
+<li>כתבו את התוכנית מחדש עם <code dir="ltr">if/elif/else</code> <b>אחד</b> על הביטוי הזה.</li>
+<li><b>בונוס:</b> גרסה עם 5 אפשרויות (מוסיפים לטאה וספוק). האם יש סידור של 0–4 שבו הטריק עובד גם שם?</li>
+</ol></div>
+<div class="cell" data-c="c26"><script type="text/plain">p1 = int(input("שחקן 1 (0 אבן, 1 נייר, 2 מספריים): "))
+p2 = int(input("שחקן 2 (0 אבן, 1 נייר, 2 מספריים): "))
+# הקוד שלכם</script></div>
+<div class="txt"><h3>🔴 אתגר ב – מלכודת השנה המעוברת</h3>
+<p>שנה מעוברת (בלוח הגרגוריאני, עם 29 בפברואר) היא שנה שמתחלקת ב-4, <b>אלא אם</b> היא מתחלקת ב-100, <b>אלא אם</b> היא מתחלקת ב-400.</p>
+<ol>
+<li>כתבו תוכנית ובדקו אותה על <b>2024, 2026, 1900, 2000, 2100</b>. (התשובות הנכונות: כן, לא, לא, כן, לא.)</li>
+<li>אם הקוד שלכם "עובד" על 2024 ו-2026 אבל טועה ב-1900 או ב-2000, למה? מה קשור לזה <b>הסדר</b> של הבדיקות?</li>
+<li><b>אתגר על:</b> כתבו את כל הבדיקה כ<b>ביטוי בוליאני אחד</b> עם <code dir="ltr">and</code>/<code dir="ltr">or</code>, בלי <code dir="ltr">if</code>.</li>
+</ol></div>
+<div class="cell" data-c="c27"><script type="text/plain">year = int(input("שנה: "))
+# הקוד שלכם</script></div>
+<div class="txt"><h3>🔴 אתגר ג – בלש המשולשים</h3>
+<p>קלטו שלושה אורכי צלעות.</p>
+<ol>
+<li>האם אפשר לבנות מהן משולש? (מתי <b>אי אפשר</b>? נסו 1, 2, 10 וגם 1, 2, 3.)</li>
+<li>אם כן: שווה-צלעות, שווה-שוקיים או שונה-צלעות?</li>
+<li>ובנוסף: חד-זווית, ישר-זווית או קהה-זווית? (רמז: השוו את הריבוע של הצלע <b>הארוכה</b> לסכום הריבועים של שתי האחרות. לישר-זווית בדקו עם מספרים שלמים, כמו 3, 4, 5: במספרים עשרוניים המחשב מעגל, והשוואה עם <code dir="ltr">==</code> עלולה להיכשל.)</li>
+</ol>
+<p><b>ההפתעה:</b> מה קורה אם בודקים "שווה-שוקיים" <b>לפני</b> "שווה-צלעות"? ומה אם הצלע הארוכה היא דווקא הראשונה שהוקלדה?</p></div>
+<div class="cell" data-c="c28"><script type="text/plain">a = float(input("צלע 1: "))
+b = float(input("צלע 2: "))
+c = float(input("צלע 3: "))
+# הקוד שלכם</script></div>
+<div class="txt"><h3>🔴 אתגר ד – לוח השחמט</h3>
+<p>משבצת נתונה על ידי עמודה (1–8) ושורה (1–8). המשבצת (1,1) שחורה, והצבעים מתחלפים.</p>
+<ol>
+<li>קלטו משבצת והדפיסו את הצבע שלה. כמה <code dir="ltr">if</code> אתם צריכים? (אפשר באחד בלבד!)</li>
+<li>קלטו שתי משבצות. האם <b>רץ</b> יכול לעבור מאחת לשנייה במהלך אחד? האם <b>פרש</b> יכול?</li>
+<li><b>שאלת מחשבה:</b> רץ שמתחיל על משבצת שחורה, האם יגיע אי-פעם למשבצת לבנה? איך הקוד שלכם מראה את זה?</li>
+</ol></div>
+<div class="cell" data-c="c29"><script type="text/plain">col = int(input("עמודה (1-8): "))
+row = int(input("שורה (1-8): "))
+# הקוד שלכם</script></div>
+<div class="txt"><h3>🔴 אתגר ה – השעון שעובר את חצות</h3>
+<p>קלטו שעה (0–23), דקות (0–59) ומשך זמן בדקות. הדפיסו מתי זה ייגמר, בפורמט <code dir="ltr">HH:MM</code>, ואם עוברים ליום הבא כתבו גם <code dir="ltr">(למחרת)</code>.</p>
+<p>בדקו: 23:50 ועוד 20 דקות. 10:00 ועוד 1500 דקות.</p>
+<p><b>ההפתעה:</b> אפשר לחשב את השעה בלי אף <code dir="ltr">if</code>. איך עוזר <code dir="ltr">%</code>? ואיך מדפיסים <code dir="ltr">09:05</code> ולא <code dir="ltr">9:5</code>? (רמז: <code dir="ltr">f&quot;{h:02d}&quot;</code>)</p></div>
+<div class="cell" data-c="c30"><script type="text/plain">h = int(input("שעה: "))
+m = int(input("דקות: "))
+duration = int(input("משך בדקות: "))
+# הקוד שלכם</script></div>
+<div class="txt"><h3>🔴 אתגר ו – המשוואה שלא מתחלקת באפס</h3>
+<p>קלטו <code dir="ltr">a</code> ו-<code dir="ltr">b</code> ופתרו את המשוואה <code dir="ltr">a·x + b = 0</code>.</p>
+<ol>
+<li>נסו a=2, b=-6. ואז a=0, b=5. ואז a=0, b=0. מה קרה לקוד הראשון שלכם?</li>
+<li>כתבו תוכנית שלא קורסת אף פעם, ואומרת: פתרון יחיד / אין פתרון / אינסוף פתרונות.</li>
+<li><b>לאמיצים:</b> משוואה ריבועית <code dir="ltr">a·x² + b·x + c = 0</code>. כמה מקרים יש? (אל תשכחו את a=0!) שורש: <code dir="ltr">** 0.5</code>.</li>
+</ol></div>
+<div class="cell" data-c="c31"><script type="text/plain">a = float(input("a = "))
+b = float(input("b = "))
+# הקוד שלכם</script></div>
+<div class="txt"><h2 id="s6">🏁 לפני שיוצאים</h2>
+<ul>
+<li>איזה ניחוש שלכם היום היה הכי רחוק מהאמת? <label class="ans"><span>✏️</span><textarea rows="1" data-a="a44" aria-label="תשובה"></textarea></label></li>
+<li>איזה קלט "שבר" לכם את הקוד הכי טוב? <label class="ans"><span>✏️</span><textarea rows="1" data-a="a45" aria-label="תשובה"></textarea></label></li>
+</ul></div>
+<section class="finish">
+<h3>📥 שמירה והגשה</h3>
+<p>העבודה נשמרת לבד, רק בדפדפן הזה ובמחשב הזה. כדי להגיש, או להמשיך במחשב אחר, מורידים קובץ.</p>
+<p>זה קובץ פייתון אמיתי (<code dir="ltr">.py</code>): הקוד שהרצתם נמצא בו כקוד, והניחושים, התשובות והפלט כתובים כהערות. להמשך העבודה במחשב אחר: פותחים שם את הדף הזה וטוענים את הקובץ.</p>
+<div><label>שם פרטי: <input id="who" data-a="who" autocomplete="off"></label><button class="run" id="save">הורדת העבודה שלי</button><button id="load">טעינת עבודה מקובץ</button><input type="file" id="file" accept=".py,.txt" hidden><button id="wipe">מחיקה והתחלה מחדש</button></div>
+</section>
+</main>
+<site-footer style="--tp-max:52rem"></site-footer>
+<script>
+(function () {
+  var KEY = 'python-lab1', store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  function keep(k, v) { store[k] = v; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + (t.offsetHeight - t.clientHeight) + 'px'; }
+
+  // ---- תשובות
+  document.querySelectorAll('[data-a]').forEach(function (f) {
+    var k = f.dataset.a; if (store[k]) f.value = store[k];
+    f.addEventListener('input', function () { keep(k, f.value); if (f.tagName === 'TEXTAREA') grow(f); });
+  });
+
+  // ---- פייתון
+  var worker, ready = false, current = null, queue = [], state = document.getElementById('state');
+  function setState(t, ok) { state.textContent = t; state.className = ok ? 'ok' : ''; }
+  function boot() {
+    ready = false; setState('פייתון נטען…');
+    worker = new Worker('../worker.js', { type: 'module' });
+    worker.onmessage = function (m) { handle(m.data); };
+    worker.onerror = function () { if (!ready) fail(); };
+  }
+  function fail() {
+    setState('פייתון לא נטען');
+    queue.concat(current || []).forEach(function (c) { c.out.textContent = ''; c.out.append(el('div', 'note', 'פייתון לא נטען. בדקו שיש אינטרנט ורעננו את הדף. אם זה חוזר, ייתכן שהרשת חוסמת את cdn.jsdelivr.net.')); c.idle(); });
+    queue = []; current = null;
+  }
+  function next() { if (ready && !current && queue.length) { current = queue.shift(); current.o = null; current.out.textContent = ''; current.ran = current.src.value; worker.postMessage({ type: 'run', src: current.ran }); } }
+  function handle(d) {
+    if (d.type === 'ready') { ready = true; setState('✓ פייתון מוכן', true); return next(); }
+    if (d.type === 'loadfail') return fail();
+    var c = current; if (!c) return;
+    if (d.type === 'out') { if (!c.o) { c.o = el('span', 'o'); c.out.append(c.o); } c.o.textContent += d.text; }
+    if (d.type === 'capped') { c.out.append(el('div', 'note', 'יש כאן המון פלט, אז הפסקתי להציג אותו. אם הקוד לא נגמר, אולי יש לולאה אינסופית: לחצו "עצירה".')); }
+    if (d.type === 'ask') ask(c, d.prompt);
+    if (d.type === 'done') { if (d.error) showError(c, d.error); keep(c.id + 'r', { src: c.ran, out: c.o ? c.o.textContent.slice(0, 3000) : '', err: d.error ? d.error.text.trim().split('\n').pop() : '' }); c.idle(); current = null; next(); }
+  }
+  function ask(c, prompt) {
+    var f = el('form', 'ask'), i = el('input'); i.setAttribute('aria-label', prompt || 'קלט'); i.dir = 'auto'; i.autocomplete = 'off';
+    var p = el('span', 'o', prompt); f.append(p, i, el('button', '', 'אישור')); c.out.append(f); i.focus();
+    f.onsubmit = function (e) { e.preventDefault(); f.remove(); worker.postMessage({ type: 'answer', value: i.value }); };
+  }
+
+  // ---- הסברים לשגיאות (נפתחים רק בלחיצה, כדי שקודם יקראו את ההודעה)
+  function explain(e) {
+    var m = e.msg;
+    if (e.kind === 'IndentationError' || e.kind === 'TabError') return /expected an indented/.test(m) ? 'אחרי שורה שנגמרת בנקודתיים, השורה הבאה צריכה להתחיל בארבעה רווחים.' : 'הרווחים בתחילת השורה לא מתאימים לשורות שמעליה. בודקים שכל השורות באותו בלוק מתחילות באותו מרחק.';
+    if (e.kind === 'SyntaxError') {
+      if (/==/.test(m)) return 'סימן = אחד שם ערך במשתנה. כדי להשוות כותבים ==.';
+      if (/expected ':'/.test(m)) return 'חסרות נקודתיים בסוף השורה (אחרי if, elif או else).';
+      if (/never closed/.test(m)) return 'נפתח סוגר ולא נסגר. סופרים סוגריים פותחים וסוגרים.';
+      if (/unterminated string/.test(m)) return 'נפתחו מרכאות ולא נסגרו.';
+      return 'פייתון לא הצליח לקרוא את השורה. בודקים סוגריים, מרכאות, פסיקים ונקודתיים, גם בשורה שלפניה.';
+    }
+    if (e.kind === 'NameError') return 'פייתון לא מכיר את השם הזה. אולי יש שגיאת כתיב, אולי שכחתם מרכאות סביב טקסט, ואולי עוד לא הרצתם את התא שבו המשתנה נוצר.';
+    if (e.kind === 'TypeError') return /concatenate|unsupported operand/.test(m) ? 'ניסיתם לחבר בין שני טיפוסים שלא מתחברים, למשל טקסט ומספר. אפשר להמיר עם str() או int().' : 'הפעולה הזאת לא מתאימה לטיפוס של הערך. נסו להדפיס type() של המשתנה.';
+    if (e.kind === 'ValueError') return /invalid literal|could not convert/.test(m) ? 'ניסיתם להפוך למספר טקסט שלא נראה כמו מספר מתאים. ההודעה מראה איזה טקסט זה היה.' : 'הטיפוס נכון, אבל הערך עצמו לא מתאים לפעולה.';
+    if (e.kind === 'ZeroDivisionError') return 'אי אפשר לחלק באפס. בודקים לפני החילוק שהמחלק אינו 0.';
+    if (e.kind === 'IndexError') return 'ניסיתם לגשת למקום שלא קיים. זכרו: הספירה מתחילה מ-0.';
+    if (e.kind === 'AttributeError') return 'לערך הזה אין הפעולה שכתבתם אחרי הנקודה. בודקים כתיב וטיפוס.';
+    if (e.kind === 'ModuleNotFoundError') return 'הספרייה הזאת לא זמינה בדף.';
+    if (/input\(\) inside a function/.test(m)) return 'בדפדפן הזה אי אפשר להשתמש ב-input בתוך פונקציה. נסו בכרום או באדג׳ מעודכן.';
+    return 'קראו את השורה האחרונה: שם השגיאה, ואחריו מה שהשתבש.';
+  }
+  function showError(c, e) {
+    var ls = e.text.trim().split('\n'), box = el('div', 'err', ls.slice(0, -1).join('\n') + '\n'); box.append(el('b', '', ls[ls.length - 1])); c.out.append(box);
+    var d = el('details', 'hint'); d.append(el('summary', '', 'מה זה אומר?'), el('div', '', (e.line ? 'שורה ' + e.line + ': ' : '') + explain(e).replace(/(str|int|type|input)\(\)/g, '\u2066$1()\u2069'))); c.out.append(d);
+    c.mark(e.line);
+  }
+
+  // ---- תאי קוד
+  var cells = [];
+  document.querySelectorAll('.cell').forEach(function (box) {
+    var id = box.dataset.c, orig = box.querySelector('script').textContent, c = { id: id, orig: orig };
+    var ed = el('div', 'ed'), nums = el('div', 'nums'), src = el('textarea', 'src');
+    src.spellcheck = false; src.setAttribute('autocapitalize', 'off'); src.setAttribute('autocomplete', 'off'); src.setAttribute('aria-label', 'קוד פייתון'); src.wrap = 'off';
+    src.value = store[id] != null ? store[id] : orig;
+    var acts = el('div', 'acts'), run = el('button', 'run', '▶ הרצה'), stop = el('button', 'stop', '■ עצירה'), back = el('button', 'back', 'שחזור הקוד המקורי');
+    stop.hidden = true; c.src = src; c.out = el('div', 'out'); c.out.setAttribute('aria-live', 'polite');
+    c.mark = function (line) { nums.textContent = ''; src.value.split('\n').forEach(function (_, i) { if (i) nums.append('\n'); nums.append(i + 1 === line ? el('b', '', i + 1) : String(i + 1)); }); };
+    c.idle = function () { run.hidden = false; stop.hidden = true; };
+    c.fit = function () { c.mark(); grow(src); back.hidden = src.value === orig; };
+    c.run = function () { if (!run.hidden) { run.hidden = true; stop.hidden = false; c.mark(); c.out.textContent = ''; if (!ready) c.out.append(el('div', 'note', 'פייתון עוד נטען. הקוד ירוץ ברגע שיהיה מוכן.')); queue.push(c); next(); } };
+    run.onclick = c.run;
+    stop.onclick = function () {
+      if (current === c) { worker.terminate(); current = null; c.out.querySelectorAll('.ask').forEach(function (f) { f.remove(); }); c.out.append(el('div', 'note', 'נעצר. פייתון התחיל מחדש, ולכן צריך להריץ שוב תאים שיצרו משתנים.')); boot(); }
+      else { queue = queue.filter(function (q) { return q !== c; }); c.out.textContent = ''; }
+      c.idle();
+    };
+    back.onclick = function () { src.value = orig; keep(id, orig); c.fit(); };
+    src.addEventListener('input', function () { keep(id, src.value); c.fit(); });
+    src.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey)) { e.preventDefault(); return c.run(); }
+      if (e.key === 'Escape') { src.dataset.free = 1; return; }
+      if (e.key === 'Tab' && !e.shiftKey && !src.dataset.free) { e.preventDefault(); document.execCommand('insertText', false, '    '); return; }
+      if (e.key !== 'Shift') delete src.dataset.free;
+      var a = src.selectionStart, before = src.value.slice(0, a), line = before.slice(before.lastIndexOf('\n') + 1);
+      if (e.key === 'Enter') { e.preventDefault(); document.execCommand('insertText', false, '\n' + line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : '')); }
+      if (e.key === 'Backspace' && a === src.selectionEnd && line && /^ +$/.test(line) && line.length % 4 === 0) { e.preventDefault(); src.setSelectionRange(a - 4, a); document.execCommand('delete'); }
+    });
+    ed.append(nums, src); acts.append(run, stop, back); box.append(ed, acts, c.out); cells.push(c);
+  });
+  function fitAll() { cells.forEach(function (c) { c.fit(); }); document.querySelectorAll('.ans textarea').forEach(grow); }
+  fitAll(); if (document.fonts) document.fonts.ready.then(fitAll); addEventListener('resize', fitAll);
+
+  // ---- שמירה והגשה
+  // קובץ .py: תא שרץ בהצלחה נשמר כקוד, כל השאר כהערות, ולכן הקובץ כולו תמיד רץ
+  function note(t) { return t.split('\n').map(function (l) { return ('# ' + l).trimEnd(); }).join('\n') + '\n'; }
+  function read(n) {
+    if (n.nodeType === 3) return n.textContent;
+    if (n.matches('[data-a]')) return n.value.trim() ? '[ ' + n.value.trim() + ' ]' : '____';
+    var t = Array.from(n.childNodes).map(read).join(n.tagName === 'LABEL' ? ' ' : '');
+    return /^(P|LI|H\d|LABEL)$/.test(n.tagName) ? t.trim() + '\n' : t;
+  }
+  function pack() { var b = new TextEncoder().encode(JSON.stringify(store)), t = ''; b.forEach(function (x) { t += String.fromCharCode(x); }); return btoa(t); }
+  function build() {
+    var who = document.getElementById('who').value.trim(), t = note('מעבדת פייתון: משתנים, קלט-פלט ותנאים\nשם: ' + (who || '____'));
+    document.querySelectorAll('main > div').forEach(function (b) {
+      if (b.classList.contains('cell')) {
+        var c = cells.filter(function (x) { return x.id === b.dataset.c; })[0], code = c.src.value.trimEnd(), run = store[c.id + 'r'];
+        if (run && run.src !== c.src.value) run = null;
+        if (!code.trim()) return;
+        if (run && !run.err) t += '\n' + code + '\n';
+        else t += '\n' + note(run ? '(הקוד הזה נעצר בשגיאה, ולכן הוא שמור כהערה)' : '(הקוד הזה לא הורץ, ולכן הוא שמור כהערה)') + note(code);
+        if (run && run.out.trim()) t += note('פלט:\n' + run.out.trimEnd());
+        if (run && run.err) t += note('שגיאה: ' + run.err);
+        return;
+      }
+      var h = b.querySelector('h2,h3'), f = b.querySelector('[data-a]');
+      if (h) t += '\n\n# ' + '='.repeat(50) + '\n' + note(h.textContent) + '# ' + '='.repeat(50) + '\n';
+      if (f) t += '\n' + note(Array.from(b.children).filter(function (x) { return x !== h; }).map(read).join('').replace(/\n\s*\n/g, '\n').trim());
+    });
+    return t + '\n\n# השורה הבאה מאפשרת לטעון את העבודה בחזרה לדף. לא למחוק.\n# lab1-data: ' + pack() + '\n';
+  }
+  document.getElementById('save').onclick = function () {
+    var who = document.getElementById('who').value.trim(), a = el('a');
+    a.href = URL.createObjectURL(new Blob([build()], { type: 'text/x-python;charset=utf-8' }));
+    a.download = 'מעבדת פייתון' + (who ? ' - ' + who.replace(/[\\/:*?"<>|]/g, '') : '') + '.py'; a.click();
+  };
+  var file = document.getElementById('file');
+  document.getElementById('load').onclick = function () { file.value = ''; file.click(); };
+  file.onchange = async function () {
+    if (!file.files[0]) return;
+    var m = (await file.files[0].text()).match(/# lab1-data: ([A-Za-z0-9+\/=]+)/), d, clean = {};
+    try { d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), function (x) { return x.charCodeAt(0); }))); } catch (e) { return alert('הקובץ הזה לא נשמר מהדף הזה, או שהשורה האחרונה שלו נמחקה.'); }
+    Object.keys(d).forEach(function (k) {
+      if (/^(a\d+|c\d+|who)$/.test(k) && typeof d[k] === 'string') clean[k] = d[k];
+      if (/^c\d+r$/.test(k) && d[k]) clean[k] = { src: String(d[k].src), out: String(d[k].out || ''), err: String(d[k].err || '') };
+    });
+    if (Object.keys(store).length && !confirm('לטעון את הקובץ? הוא יחליף את מה שכתוב עכשיו בדף.')) return;
+    try { localStorage.setItem(KEY, JSON.stringify(clean)); location.reload(); } catch (e) { alert('הדפדפן לא מאפשר לשמור כאן.'); }
+  };
+  document.getElementById('wipe').onclick = function () { if (confirm('למחוק את כל התשובות והקוד בדף הזה ולהתחיל מחדש?')) { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); } };
+  boot();
+})();
+</script>
+</body>
+</html>
