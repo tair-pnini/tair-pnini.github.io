@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>צביעת מפות</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
+<script src="/assets/site.js"></script>
+<script src="maps.js"></script>
+<style>
+:root{--ink:#23303A;--text:#3A4852;--muted:#5C6B76;--line:#CBD8DF;--sea:#DCEAF1;--paper:#FFFDF6;--accent:#0E6E83;--bad:#B3261E}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--text);font:400 1.2rem/1.55 Assistant,"Segoe UI",Arial,sans-serif}
+main{width:100%;max-width:46rem;margin:0 auto;padding:20px 16px 48px}
+h1{margin:0;font-size:2.2rem;line-height:1.15;color:var(--ink);font-weight:800}
+h2{margin:0 0 .3em;font-size:1.7rem;line-height:1.2;color:var(--ink)}
+p{margin:.4em 0}ul{margin:.4em 0;padding-inline-start:1.3em}li{margin:.2em 0}b{color:var(--ink)}
+button,input{font:600 1.1rem Assistant,sans-serif;color:var(--ink)}
+button{min-height:46px;padding:.3em 1em;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+button:hover{background:#F1F6F8}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}button.main:hover{background:#0A5667}
+button[aria-pressed=true]{border-color:var(--ink);background:var(--sea)}
+:focus-visible{outline:3px solid #2C8FE0;outline-offset:2px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.steps button{width:48px;padding:0;font-size:1.2rem}
+.steps button[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
+.steps button.locked{color:var(--muted);border-style:dashed;background:#F6F8F9}
+.steps svg{width:18px;height:18px;vertical-align:-2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.board{background:var(--sea);border-radius:14px;margin-top:12px;padding:8px;touch-action:manipulation}
+.board svg{display:block;width:100%;max-height:56vh;overflow:visible;user-select:none;-webkit-user-select:none}
+.board.drag svg,.board canvas{touch-action:none}
+.board canvas{display:block;width:100%;max-width:calc(56vh*640/440);margin:auto;border-radius:8px;cursor:crosshair}
+.reg{fill:var(--paper);stroke:var(--ink);stroke-width:3;stroke-linejoin:round;cursor:pointer}
+.reg:hover{filter:brightness(.95)}.reg:focus{outline:none}.reg:focus-visible{stroke:#2C8FE0;stroke-width:7}
+.lab{font:700 24px Assistant,Arial;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.clash{fill:none;stroke:#fff;stroke-width:13;stroke-linecap:round;pointer-events:none}.clash.in{stroke:#111;stroke-width:7;stroke-dasharray:1 12}
+.pal button{min-width:56px;display:flex;align-items:center;gap:8px;padding:.3em .8em .3em .8em}
+.pal i{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.pal small{font-size:1rem;color:var(--muted);font-weight:600}
+.msg{min-height:1.6em;margin:10px 0;font-weight:600;color:var(--ink)}
+.code{margin-top:34px;padding-top:18px;border-top:2px solid var(--line)}
+.code label{font-weight:700;color:var(--ink)}
+.code input{height:46px;width:11em;max-width:100%;border:1.5px solid #8FA2AE;border-radius:10px;padding:0 .7em;background:#fff}
+.bad{color:var(--bad);font-weight:600}
+.faded .reg{fill:#F4F8FA;stroke:#A9BAC4;stroke-width:2;pointer-events:none}.nomap .reg{display:none}
+.edge{stroke:var(--ink);stroke-width:4;pointer-events:none}.edge.x{stroke:#D23B30}
+.node circle{fill:#fff;stroke:var(--ink);stroke-width:3.5}.node{cursor:pointer}.node:focus{outline:none}
+.node.sel circle{stroke:#2C8FE0;stroke-width:8}.node:focus-visible circle{stroke:#2C8FE0;stroke-width:7}
+.node .lab{font-size:21px}
+.reset{margin-top:28px;color:var(--muted);font-size:1rem;min-height:40px}
+@media (max-width:640px){.named{display:grid;grid-template-columns:1fr 1fr}.named button{padding:.3em .6em}html{font-size:106%}.steps{gap:6px}.steps button{width:44px}.board{margin-inline:-8px}}
+</style>
+</head>
+<body>
+<site-header style="--tp-max:46rem"></site-header>
+<main>
+<h1>צביעת מפות</h1>
+<nav class="steps" id="steps" aria-label="שלבים"></nav>
+<div id="stage"></div>
+<section class="code" id="codeBox">
+  <form id="codeForm"><label for="code">מילת קוד לשלב הבא</label>
+  <div class="row"><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main">פתיחה</button></div>
+  <p id="codeMsg" class="bad" role="status"></p></form>
+</section>
+<button class="reset" id="reset">התחלה מחדש (מוחק הכול ונועל את השלבים)</button>
+</main>
+<site-footer></site-footer>
+<script>
+/* כל שלב נפתח במילת קוד. כאן שמור רק גיבוב של המילה, כדי שלא יראו אותה בקוד הדף.
+   המילים עצמן: בהערות המצגת ובקובץ "מילות קוד" שבתיקיית החומרים. */
+const HASH={2:'be83eb7b7e933070',3:'2a30d7445d37a022',4:'5b519d4dfb3eb5d6',5:'28f79e5191435e24',6:'ed26bad330e9cc76',7:'acb500e268c705e8'};
+const COLORS=[['אדום','#E2574C'],['כחול','#3F7FD6'],['ירוק','#8CCB5E'],['צהוב','#F7CE46'],['סגול','#9B6BC4']];
+const CLANS=['שבט האש','שבט הקרח','שבט היער','שבט השמש'];
+const KEY='map-coloring-1', LETTERS='אבגדהוזחט';
+let S={open:[1],at:1,col:{},best:{},edges:{},pos:{},few:{},strokes:[],pcol:{}};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id), stage=$('stage');
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x in e&&x!=='list'?e[x]=a[x]:e.setAttribute(x,a[x]);e.append(...k);return e};
+const sv=(t,a={},txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const x in a)e.setAttribute(x,a[x]);if(txt!=null)e.textContent=txt;return e};
+const press=(e,f)=>{e.addEventListener('click',f);e.addEventListener('keydown',v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();f(v)}})};
+const line=p=>'M'+p.map(q=>q.join(' ')).join('L');
+const box=m=>{const p=m.regions.flatMap(r=>r.p),X=p.map(q=>q[0]),Y=p.map(q=>q[1]),x=Math.min(...X)-10,y=Math.min(...Y)-10;return[x,y,Math.max(...X)+10-x,Math.max(...Y)+10-y].join(' ')};
+const one=(n,a,b)=>n===1?a:n+' '+b;
+
+function palette(n,cur,pick,names){
+  const box=el('div',{className:'row pal'}), bs=[];
+  for(let c=0;c<n;c++){
+    const i=el('i');i.style.background=COLORS[c][1];
+    const b=el('button',{type:'button'},i);
+    b.setAttribute('aria-label',names?names[c]+' ('+COLORS[c][0]+')':COLORS[c][0]);
+    if(names){b.append(names[c].replace('שבט ',''));box.classList.add('named');b.append(el('small'))}
+    b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));pick(c)};
+    b.setAttribute('aria-pressed',c===cur);bs.push(b);box.append(b)}
+  box.bs=bs;return box}
+
+/* מפה לצביעה. o: id, map, colors, each (כמה אזורים לכל שבט), names, labels, ok(nColors) */
+function coloring(host,o){
+  const m=MAPS[o.map], col=S.col[o.id]||(S.col[o.id]=m.regions.map(()=>-1)); let cur=0;
+  const svg=sv('svg',{viewBox:box(m),role:'group','aria-label':'מפה לצביעה'}), clash=sv('g');
+  const msg=el('p',{className:'msg'});msg.setAttribute('role','status');
+  const pal=palette(o.colors,0,c=>cur=c,o.names);
+  const regs=m.regions.map((r,i)=>{
+    const p=sv('path',{d:line(r.p)+'Z',class:'reg',tabindex:0,role:'button'});
+    press(p,()=>{col[i]=col[i]===cur?-1:cur;msg.textContent='';clash.replaceChildren();paint();save()});
+    svg.append(p);return p});
+  svg.append(clash);
+  if(o.labels)m.regions.forEach((r,i)=>svg.append(sv('text',{x:r.c[0],y:r.c[1],class:'lab'},i+1)));
+  function paint(){regs.forEach((p,i)=>{p.style.fill=col[i]<0?'':COLORS[col[i]][1];p.setAttribute('aria-label','אזור '+(i+1)+', '+(col[i]<0?'לא צבוע':COLORS[col[i]][0]))});
+    if(o.each)pal.bs.forEach((b,c)=>b.lastChild.textContent=col.filter(x=>x===c).length+' מתוך '+o.each)}
+  function check(){
+    clash.replaceChildren();
+    const bad=m.borders.filter(b=>col[b.a]>=0&&col[b.a]===col[b.b]), empty=col.filter(c=>c<0).length;
+    bad.forEach(b=>b.p.forEach(p=>clash.append(sv('path',{d:line(p),class:'clash'}),sv('path',{d:line(p),class:'clash in'}))));
+    if(bad.length)return msg.textContent='יש '+one(bad.length,'גבול אחד ששני הצדדים שלו','גבולות ששני הצדדים שלהם')+' באותו צבע. הוא מסומן במפה.'.replace('הוא מסומן',bad.length===1?'הוא מסומן':'הם מסומנים');
+    if(empty)return msg.textContent='עד כאן הכול חוקי. '+(empty===1?'נשאר אזור אחד':'נשארו '+empty+' אזורים')+' בלי צבע.';
+    if(o.each){const c=pal.bs.findIndex((b,c)=>col.filter(x=>x===c).length!==o.each);
+      if(c>=0)return msg.textContent='אין שכנים מאותו שבט, אבל החלוקה לא שווה: ל'+o.names[c]+' יש '+one(col.filter(x=>x===c).length,'אזור אחד','אזורים')+' במקום '+o.each+'.'}
+    msg.textContent=o.ok(new Set(col).size)}
+  const clear=el('button',{type:'button',textContent:'ניקוי המפה',onclick(){col.fill(-1);clash.replaceChildren();msg.textContent='';paint();save()}});
+  const bd=el('div',{className:'board'});bd.append(svg);
+  host.append(pal,bd,el('div',{className:'row'},el('button',{type:'button',className:'main',textContent:'בדיקה',onclick:check}),clear),msg);paint()}
+
+/* לשוניות: כמה מפות באותו שלב */
+function tabs(host,id,n,show){
+  const r=el('div',{className:'row'}), box=el('div'), bs=[];
+  const go=i=>{S.few[id]=i;save();bs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));box.replaceChildren();show(box,i)};
+  for(let i=0;i<n;i++){const b=el('button',{type:'button',textContent:(id==='u'?'גרף ':'מפה ')+(i+1),onclick:()=>go(i)});bs.push(b);r.append(b)}
+  host.append(r,box);go(S.few[id]||0)}
+
+/* צמתים שאפשר לגרור ולהקיש עליהם */
+function nodes(svg,pos,labels,W,H,tap,moved){
+  return pos.map((p,i)=>{
+    const g=sv('g',{class:'node',tabindex:0,role:'button','aria-label':'צומת '+(labels?labels[i]:i+1)});
+    g.append(sv('circle',{r:labels?20:17}));if(labels)g.append(sv('text',{class:'lab',y:1},labels[i]));
+    const put=()=>g.setAttribute('transform',`translate(${p[0]} ${p[1]})`);put();
+    let st=null;
+    g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);st={x:e.clientX,y:e.clientY,d:false}});
+    g.addEventListener('pointermove',e=>{if(!st)return;if(!st.d&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<7)return;st.d=true;
+      const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      p[0]=Math.max(8,Math.min(W-8,q.x));p[1]=Math.max(8,Math.min(H-8,q.y));put();moved()});
+    g.addEventListener('pointerup',()=>{if(st&&!st.d&&tap)tap(i);else if(st)save();st=null});
+    g.addEventListener('pointercancel',()=>st=null);
+    g.addEventListener('keydown',e=>{const d={ArrowUp:[0,-12],ArrowDown:[0,12],ArrowLeft:[-12,0],ArrowRight:[12,0]}[e.key];
+      if(d){e.preventDefault();p[0]=Math.max(8,Math.min(W-8,p[0]+d[0]));p[1]=Math.max(8,Math.min(H-8,p[1]+d[1]));put();moved();save()}
+      else if((e.key==='Enter'||e.key===' ')&&tap){e.preventDefault();tap(i)}});
+    svg.append(g);return g})}
+
+function graphStage(host,k){
+  const m=MAPS[k], n=m.regions.length, lab=[...LETTERS];
+  const E=S.edges[k]||(S.edges[k]=[]), pos=S.pos[k]||(S.pos[k]=m.regions.map(r=>[...r.c])), col=S.pcol[k]||(S.pcol[k]=Array(n).fill(-1));
+  let mode='link',sel=-1,cur=0;
+  const svg=sv('svg',{viewBox:box(m)}), eg=sv('g'), bd=el('div',{className:'board drag faded'});
+  m.regions.forEach(r=>svg.append(sv('path',{d:line(r.p)+'Z',class:'reg'})));svg.append(eg);bd.append(svg);
+  const msg=el('p',{className:'msg'});msg.setAttribute('role','status');
+  const draw=()=>{eg.replaceChildren(...E.map(([a,b])=>sv('line',{x1:pos[a][0],y1:pos[a][1],x2:pos[b][0],y2:pos[b][1],class:'edge'})));
+    ns.forEach((g,i)=>{g.classList.toggle('sel',i===sel);g.firstChild.style.fill=col[i]<0?'':COLORS[col[i]][1]})};
+  const ns=nodes(svg,pos,lab,m.w,m.h,i=>{msg.textContent='';
+    if(mode==='paint')col[i]=col[i]===cur?-1:cur;
+    else if(sel<0)sel=i;else{if(sel!==i){const a=Math.min(sel,i),b=Math.max(sel,i),j=E.findIndex(e=>e[0]===a&&e[1]===b);j<0?E.push([a,b]):E.splice(j,1)}sel=-1}
+    draw();save()},()=>draw());
+  const pal=palette(4,0,c=>cur=c);pal.hidden=true;
+  const bL=el('button',{type:'button',textContent:'חיבור צמתים'}),bP=el('button',{type:'button',textContent:'צביעת צמתים'});
+  const set=x=>{mode=x;sel=-1;pal.hidden=x!=='paint';bL.setAttribute('aria-pressed',x==='link');bP.setAttribute('aria-pressed',x==='paint');msg.textContent='';draw()};
+  bL.onclick=()=>set('link');bP.onclick=()=>set('paint');
+  const hide=el('button',{type:'button',textContent:'להסתיר את המפה',onclick(){this.textContent=bd.classList.toggle('nomap')?'להראות את המפה':'להסתיר את המפה'}});
+  const check=()=>{
+    if(mode==='link'){const T=new Set(m.borders.map(b=>b.a+','+b.b)),extra=E.filter(e=>!T.has(e+'')).length,miss=T.size-(E.length-extra);
+      const t=[];if(miss)t.push(miss===1?'חסרה קשת אחת':'חסרות '+miss+' קשתות');if(extra)t.push(extra===1?'יש קשת אחת מיותרת':'יש '+extra+' קשתות מיותרות');
+      msg.textContent=t.length?t.join(', ו')+'.':'הגרף מתאים למפה. עכשיו אפשר להסתיר את המפה, להזיז את הצמתים ולצבוע אותם.'}
+    else{const bad=E.filter(([a,b])=>col[a]>=0&&col[a]===col[b]).length,emp=col.filter(c=>c<0).length;
+      msg.textContent=bad?'יש '+one(bad,'קשת אחת שמחברת','קשתות שמחברות')+' צמתים באותו צבע.':emp?'עד כאן הכול חוקי. '+(emp===1?'נשאר צומת אחד':'נשארו '+emp+' צמתים')+' בלי צבע.':'צביעה חוקית עם '+new Set(col).size+' צבעים. אפשר בפחות?'}};
+  host.append(el('div',{className:'row'},bL,bP,hide),pal,bd,el('div',{className:'row'},el('button',{type:'button',className:'main',textContent:'בדיקה',onclick:check}),
+    el('button',{type:'button',textContent:'ניקוי',onclick(){E.length=0;col.fill(-1);m.regions.forEach((r,i)=>{pos[i][0]=r.c[0];pos[i][1]=r.c[1]});save();host.replaceChildren();graphStage(host,k)}})),msg);set('link')}
+
+/* התרת סבך */
+const U=[
+  {n:4,e:[[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]]},
+  {n:9,o:[0,4,7,2,8,5,1,3,6],e:MAPS.g2.borders.map(b=>[b.a,b.b])},
+  {n:5,e:[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]}];
+function crossings(E,P){
+  const o=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]), X=new Set();let n=0;
+  for(let i=0;i<E.length;i++){const[a,b]=E[i],A=P[a],B=P[b];
+    for(let j=i+1;j<E.length;j++){const[c,d]=E[j];if(a===c||a===d||b===c||b===d)continue;const C=P[c],D=P[d];
+      if(o(A,B,C)*o(A,B,D)<0&&o(C,D,A)*o(C,D,B)<0){n++;X.add(i).add(j)}}
+    P.forEach((Q,v)=>{if(v===a||v===b)return;const dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((Q[0]-A[0])*dx+(Q[1]-A[1])*dy)/(dx*dx+dy*dy||1)));
+      if(Math.hypot(Q[0]-A[0]-t*dx,Q[1]-A[1]-t*dy)<15){n++;X.add(i)}})}
+  return[n,X]}
+function untangle(host,i){
+  const g=U[i],W=560,H=440,id='u'+i,start=()=>Array.from({length:g.n},(_,v)=>{const s=g.o?g.o.indexOf(v):v,t=2*Math.PI*s/g.n-(g.n===4?Math.PI/4:Math.PI/2);return[W/2+185*Math.cos(t),H/2+185*Math.sin(t)]});
+  const P=S.pos[id]||(S.pos[id]=start()), svg=sv('svg',{viewBox:`-14 -14 ${W+28} ${H+28}`}), eg=sv('g'), bd=el('div',{className:'board drag'}), msg=el('p',{className:'msg'});
+  msg.setAttribute('role','status');svg.append(eg);bd.append(svg);
+  const draw=()=>{const[n,X]=crossings(g.e,P);if(!(S.best[id]<=n))S.best[id]=n;
+    eg.replaceChildren(...g.e.map(([a,b],j)=>sv('line',{x1:P[a][0],y1:P[a][1],x2:P[b][0],y2:P[b][1],class:'edge'+(X.has(j)?' x':'')})));
+    msg.textContent=n?'חיתוכים: '+n+'. הכי מעט עד עכשיו: '+S.best[id]+'.':'אין חיתוכים. איך נראית המפה שזה הגרף שלה? ציירו אותה על דף.'};
+  nodes(svg,P,null,W,H,null,draw);
+  host.append(bd,msg,el('button',{type:'button',textContent:'חזרה להתחלה',onclick(){S.pos[id]=start();save();host.replaceChildren();untangle(host,i)}}));draw()}
+
+/* מפה בציור חופשי: הקווים מחלקים את המסגרת לאזורים, והמחשב מזהה מי שכן של מי */
+function freeDraw(host){
+  const W=640,H=440,w=320,h=220,dpr=2; let mode='draw',cur=0,lab,n=0,near=[],col=S.pcol.free||[],stroke=null,bad=new Set();
+  const cv=el('canvas',{width:W*dpr,height:H*dpr}), cx=cv.getContext('2d'), off=el('canvas',{width:w,height:h}), ox=off.getContext('2d',{willReadFrequently:true});
+  cv.setAttribute('aria-label','משטח לציור מפה');
+  const msg=el('p',{className:'msg'});msg.setAttribute('role','status');
+  const pathOn=(c,s,k)=>{c.beginPath();s.forEach((p,i)=>i?c.lineTo(p[0]*k,p[1]*k):c.moveTo(p[0]*k,p[1]*k));c.stroke()};
+  function regions(){
+    ox.fillStyle='#fff';ox.fillRect(0,0,w,h);ox.strokeStyle='#000';ox.lineWidth=2.6;ox.lineCap=ox.lineJoin='round';S.strokes.forEach(s=>pathOn(ox,s,.5));
+    const px=ox.getImageData(0,0,w,h).data;lab=new Int16Array(w*h).fill(-1);n=0;let front=[];
+    for(let s=0;s<w*h;s++){if(lab[s]!==-1||px[s*4]<150)continue;const q=[s];lab[s]=n;
+      for(let t=0;t<q.length;t++){const v=q[t],x=v%w;for(const u of[x?v-1:-1,x<w-1?v+1:-1,v-w,v+w])if(u>=0&&u<w*h&&lab[u]===-1&&px[u*4]>=150){lab[u]=n;q.push(u)}}
+      if(q.length<45)q.forEach(v=>lab[v]=-2);else{n++;for(const v of q)front.push(v)}}
+    while(front.length){const nx=[];for(const v of front){const x=v%w;for(const u of[x?v-1:-1,x<w-1?v+1:-1,v-w,v+w])if(u>=0&&u<w*h&&lab[u]<0){lab[u]=lab[v];nx.push(u)}}front=nx}
+    const c={};for(let v=0;v<w*h;v++){for(const u of[v%w<w-1?v+1:-1,v+w<w*h?v+w:-1])if(u>=0&&lab[u]!==lab[v]){const k=Math.min(lab[u],lab[v])+','+Math.max(lab[u],lab[v]);c[k]=(c[k]||0)+1}}
+    near=Object.keys(c).filter(k=>c[k]>=9).map(k=>k.split(',').map(Number));
+    if(col.length!==n)col=Array(n).fill(-1);S.pcol.free=col}
+  function draw(){
+    const im=ox.createImageData(w,h);
+    for(let v=0;v<w*h;v++){const c=lab[v]>=0?col[lab[v]]:-1,x=c<0?0xFFFDF6:parseInt(COLORS[c][1].slice(1),16),o=v*4,k=bad.has(lab[v])&&((v%w+(v/w|0))%8<2)?0:1;
+      im.data[o]=(x>>16)*k;im.data[o+1]=(x>>8&255)*k;im.data[o+2]=(x&255)*k;im.data[o+3]=255}
+    ox.putImageData(im,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(off,0,0,W*dpr,H*dpr);
+    cx.strokeStyle='#23303A';cx.lineCap=cx.lineJoin='round';cx.lineWidth=6*dpr;S.strokes.forEach(s=>pathOn(cx,s,dpr));if(stroke)pathOn(cx,stroke,dpr);
+    cx.strokeRect(0,0,W*dpr,H*dpr)}
+  const at=e=>{const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(W-1,(e.clientX-r.left)/r.width*W)),Math.max(0,Math.min(H-1,(e.clientY-r.top)/r.height*H))].map(x=>Math.round(x*10)/10)};
+  const changed=()=>{col=[];bad.clear();regions();draw();save();msg.textContent='במפה יש '+one(n,'מדינה אחת','מדינות')+'.'};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const p=at(e);
+    if(mode==='draw')stroke=[p];else{const r=lab[(p[1]/2|0)*w+(p[0]/2|0)];if(r>=0){col[r]=col[r]===cur?-1:cur;bad.clear();msg.textContent='';draw();save()}}});
+  cv.addEventListener('pointermove',e=>{if(!stroke)return;const p=at(e),q=stroke[stroke.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>3){stroke.push(p);draw()}});
+  const up=()=>{if(!stroke)return;const s=stroke;stroke=null;if(s.length>1){
+      /* מותחים קצה שכמעט נגע במסגרת */
+      for(const p of[s[0],s[s.length-1]]){if(p[0]<14)p[0]=0;if(p[0]>W-14)p[0]=W;if(p[1]<14)p[1]=0;if(p[1]>H-14)p[1]=H}
+      S.strokes.push(s);changed()}else draw()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const pal=palette(4,0,c=>cur=c), bD=el('button',{type:'button',textContent:'ציור'}), bC=el('button',{type:'button',textContent:'צביעה'});
+  const undo=el('button',{type:'button',textContent:'ביטול הקו האחרון',onclick(){if(S.strokes.pop())changed()}});
+  const clear=el('button',{type:'button',textContent:'מפה חדשה',onclick(){S.strokes=[];changed();set('draw')}});
+  const chk=el('button',{type:'button',className:'main',textContent:'בדיקה',onclick(){
+    const b=near.filter(([a,c])=>col[a]>=0&&col[a]===col[c]);bad=new Set(b.flat());draw();const e=col.filter(c=>c<0).length;
+    msg.textContent=b.length?'יש '+one(b.length,'זוג שכנות','זוגות של שכנות')+' באותו צבע. הן מסומנות בפסים.':e?'עד כאן הכול חוקי. '+(e===1?'נשארה מדינה אחת':'נשארו '+e+' מדינות')+' בלי צבע.':'הצביעה חוקית, עם '+one(new Set(col).size,'צבע אחד','צבעים')+'. אז המפה הזאת לא צריכה 5.'}});
+  const set=x=>{mode=x;pal.hidden=chk.hidden=x==='draw';undo.hidden=x!=='draw';bD.setAttribute('aria-pressed',x==='draw');bC.setAttribute('aria-pressed',x!=='draw')};
+  bD.onclick=()=>set('draw');bC.onclick=()=>set('paint');
+  const bd=el('div',{className:'board'});bd.append(cv);host.append(el('div',{className:'row'},bD,bC),pal,bd,el('div',{className:'row'},chk,undo,clear),msg);
+  regions();draw();set('draw');if(S.strokes.length)msg.textContent='במפה יש '+one(n,'מדינה אחת','מדינות')+'.'}
+
+const T={
+1:['אי הדרקונים',`<p>שלושה שבטי דרקונים באים לגור באי. באי יש 12 אזורים.</p><ul><li>כל שבט מקבל בדיוק 4 אזורים.</li><li>לשני אזורים של אותו שבט אסור שיהיה גבול משותף.</li></ul><p>בחרו שבט והקישו על אזור. אם זה לא מסתדר, נסו להסביר למה.</p>`,
+  h=>coloring(h,{id:'d3',map:'dragons',colors:3,each:4,names:CLANS,labels:1,ok:()=>'החלוקה חוקית.'})],
+2:['שבט רביעי נוחת באי',`<p>שבט השמש ביקש להצטרף. אותו אי, אותם 12 אזורים, ועכשיו ארבעה שבטים.</p><ul><li>כל שבט מקבל בדיוק 3 אזורים.</li><li>לשני אזורים של אותו שבט אסור שיהיה גבול משותף.</li></ul>`,
+  h=>coloring(h,{id:'d4',map:'dragons',colors:4,each:3,names:CLANS,labels:1,ok:()=>'הצלחתם! כל שבט קיבל 3 אזורים, ואין שכנים מאותו שבט. השוו עם מי שלידכם: קיבלתם אותה חלוקה?'})],
+3:['כמה צבעים באמת צריך?',`<p>צבעו כל מפה <b>בכמה שפחות צבעים</b>. אזורים עם קו גבול משותף צריכים צבעים שונים. אזורים שנפגשים רק בנקודה יכולים להיות באותו צבע.</p>`,
+  h=>tabs(h,'few',4,(b,i)=>coloring(b,{id:'few'+i,map:'abcd'[i],colors:5,ok:n=>{const k='few'+i;if(!(S.best[k]<=n))S.best[k]=n;save();return'צביעה חוקית עם '+n+' צבעים'+(S.best[k]<n?' (כבר הצלחתם עם '+S.best[k]+')':'')+'. אפשר בפחות? איך יודעים?'}}))],
+4:['המפה שלכם',`<p>ציירו מפה שאי אפשר לצבוע ב־4 צבעים, אלא רק ב־5.</p><p>ציירו קווים מקצה לקצה או עיגולים סגורים. כשהמפה מוכנה, עברו ל"צביעה" ותנו למישהו אחר לנסות לצבוע אותה ב־4 צבעים.</p>`,freeDraw],
+5:['מפת הטבעות',`<p>במפה הזאת 66 אזורים. יש מי שטוען שחייבים 5 צבעים כדי לצבוע אותה.</p><p>לכם יש רק 4. מה דעתכם?</p>`,
+  h=>coloring(h,{id:'rings',map:'rings',colors:4,ok:()=>'צבעתם את כל המפה ב־4 צבעים! אז מה אפשר להגיד על הטענה?'})],
+6:['ממפה לגרף',`<p>כל אזור הוא <b>צומת</b> (עיגול). בין שני אזורים שיש להם גבול משותף מעבירים <b>קשת</b> (קו).</p><p>הקישו על צומת ואז על צומת אחר כדי לחבר ביניהם. אותה פעולה שוב מוחקת את הקשת. אפשר גם לגרור צמתים.</p>`,
+  h=>tabs(h,'g',2,(b,i)=>graphStage(b,'g'+(i+1)))],
+7:['להתיר את הסבך',`<p>בגרף של מפה אפשר תמיד לצייר את הקשתות בלי שיחתכו זו את זו. גררו את הצמתים עד שלא יישארו חיתוכים.</p><p>האם לכל אחד משלושת הגרפים יש מפה?</p>`,
+  h=>tabs(h,'u',3,untangle)]};
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function show(k,focus){
+  S.at=k;save();const box=el('div');stage.replaceChildren(el('h2',{textContent:'שלב '+k+': '+T[k][0],tabIndex:-1}),el('div',{innerHTML:T[k][1]}),box);T[k][2](box);
+  $('steps').replaceChildren(...Object.keys(T).map(x=>{x=+x;const o=S.open.includes(x),b=el('button',{type:'button',innerHTML:o?x:LOCK,onclick(){o?show(x,1):$('code').focus()}});
+    b.setAttribute('aria-label','שלב '+x+(o?'':', נעול'));if(!o)b.className='locked';if(x===k)b.setAttribute('aria-current','step');return b}));
+  $('codeBox').hidden=S.open.length===7;
+  if(focus){scrollTo(0,0);stage.firstChild.focus({preventScroll:true})}}
+const norm=t=>t.normalize('NFC').replace(/[^א-ת]/g,'').replace(/[ךםןףץ]/g,c=>({'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'})[c]);
+$('codeForm').onsubmit=async e=>{e.preventDefault();const w=norm($('code').value);if(!w)return;
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('maps:'+w)),x=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+  const k=+Object.keys(HASH).find(k=>HASH[k]===x);
+  if(!k)return $('codeMsg').textContent='זו לא מילת הקוד. בדקו את הכתיב, או חכו שנתקדם יחד.';
+  $('codeMsg').textContent='';$('code').value='';if(!S.open.includes(k))S.open.push(k);show(k,1)};
+$('code').oninput=()=>$('codeMsg').textContent='';
+$('reset').onclick=()=>{if(confirm('למחוק את כל הצביעות ולנעול את השלבים?')){localStorage.removeItem(KEY);location.reload()}};
+show(S.open.includes(S.at)?S.at:1);
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@
     { "path": "gifted/ai/AI.html",           "title": "בלשי המילים",                "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "דף עבודה" },
     { "path": "gifted/ai/python.html",        "title": "צוללים למידע (פייתון)",      "subjects": ["מחוננים", "תכנות"], "topic": "פייתון", "grades": [],          "type": "" },
     { "path": "gifted/python/lab1/",        "title": "מעבדת פייתון 1",             "subjects": ["מחוננים", "תכנות"], "topic": "פייתון", "grades": ["ז'–ט'"], "type": "שיעור אינטראקטיבי" },
+    { "path": "gifted/map-coloring/",       "title": "צביעת מפות",                 "subjects": ["מחוננים", "מתמטיקה"], "topic": "תורת הגרפים", "grades": [], "type": "שיעור אינטראקטיבי" },
     { "path": "gifted/ai/create-site.html",   "title": "הקמת אתר משחקים ב-GitHub",   "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "מדריך" },
     { "path": "gifted/play-ai/",             "title": "תוצרי תלמידים · Play AI",     "subjects": ["מחוננים", "AI · יצירת משחקים"], "topic": "", "grades": [],  "type": "תוצרי תלמידים" },
     { "path": "gifted/oranim/how-to-moodle.html",     "title": "מדריך מודל וזום",    "subjects": ["מחוננים"], "topic": "",              "grades": [],                "type": "מדריך" },
