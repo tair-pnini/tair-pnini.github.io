@@ -8,6 +8,7 @@
 
   // הטקסטים של הסרגל התחתון – לשנות כאן
   var FOOTER_NOTE = 'אני התלהבתי, הבינה עזרה לבצע, אתם מוזמנים להשתמש (ולהזכיר מאיפה זה בא)';
+  var FOOTER_WRITE = 'צור/י קשר';
   var FOOTER_THANKS = 'רוצים להגיד תודה? קפה קטן יתקבל בשמחה';
 
   var LOGO =
@@ -24,6 +25,14 @@
   var COFFEE_ICON =
     '<svg ' + ICON_ATTRS + '><path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/>' +
     '<path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>';
+
+  var MAIL_ICON =
+    '<svg ' + ICON_ATTRS + '><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
+
+  function writeLink(cls, inner) {
+    return '<a class="' + cls + '" href="/write/?from=' + encodeURIComponent(location.pathname) + '">' + inner + '</a>';
+  }
+  var ON_WRITE = location.pathname.indexOf('/write/') === 0;
 
   var NAME =
     '<span class="name">תאיר פניני</span><span class="sep" aria-hidden="true">|</span><span class="slogan">מרחב לחשיבה</span>';
@@ -92,6 +101,7 @@
     '.sign .logo{width:22px;height:22px}' +
     '.sign .sep{margin:0 .35em}' +
     '.sign .slogan{font-weight:600}' +
+    '.small{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px}' +
     '.thanks{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);opacity:.85}' +
     '.thanks .ic{width:1em;height:1em}' +
     '.thanks:hover{opacity:1;color:var(--ink);text-decoration:underline;text-underline-offset:3px}' +
@@ -127,7 +137,7 @@
     }).join('');
     return (isHome ? '' : '<a class="link" href="/" title="דף הבית">' + HOME_ICON + '<span class="lbl">דף הבית</span></a>') +
       '<details class="menu"><summary class="link burger" title="תפריט" aria-label="תפריט">' + MENU_ICON + '</summary>' +
-      '<div class="drop">' + menu + '</div></details>';
+      '<div class="drop">' + (ON_WRITE ? '' : writeLink('', FOOTER_WRITE)) + menu + '</div></details>';
   }
 
   // סגירת התפריט בלחיצה מחוץ לו או ב-Esc
@@ -188,7 +198,10 @@
       '<footer><div class="in">' +
       '<a class="sign" href="/">' + LOGO + '<span>' + NAME + '</span></a>' +
       '<p class="note">' + FOOTER_NOTE + '</p>' +
+      '<div class="small">' +
+      (ON_WRITE ? '' : writeLink('thanks', MAIL_ICON + FOOTER_WRITE)) +
       (isHome ? '' : '<a class="thanks" href="' + PAYBOX + '" target="_blank" rel="noopener noreferrer">' + COFFEE_ICON + FOOTER_THANKS + '</a>') +
+      '</div>' +
       '</div></footer>';
   });
 

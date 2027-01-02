@@ -10,8 +10,8 @@
 :root[data-theme=dark] {
   color-scheme: dark;
   --ink: #f3f4fb; --muted: #b0b5cb; --line: #4a4f72; --paper: #14132b; --card: #262548;
-  --soft: #3d3a4f; --accent: #4f4b8f; --on-accent: #fff; --mine: #f9a8d4;
-  --current: #fde047; --red: #fca5a5; --block: #08071a; --rule: #6a6f94; --wrong: #7f1d1d; --given: #3d3c69;
+  --soft: #6b6076; --accent: #4f4b8f; --on-accent: #fff; --mine: #ffd1e7;
+  --current: #fde047; --red: #fca5a5; --block: #05040f; --rule: #9a9ec4; --cell-bg: #56558f; --wrong: #7f1d1d; --given: #3d3c69;
 }
 * { box-sizing: border-box; }
 html { font-size: 110%; }
@@ -35,7 +35,10 @@ h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-si
 .theme svg { width: 24px; height: 24px; }
 
 .how { color: var(--muted); margin: 0 0 14px; }
-.by-user { margin: 0 0 16px; }
+/* בפלאפון ובטאבלט ממלאים בלחיצה על האותיות, במחשב מקלידים */
+.on-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .on-touch { display: inline; } .on-keys { display: none; } }
+.by-user { margin: 0 0 10px; font-size: .95rem; }
 .make { margin: 34px 0 0; padding-top: 16px; border-top: 3px solid var(--gold); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .make p { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .make .btn { text-decoration: none; }
@@ -49,9 +52,12 @@ button.btn { font: inherit; font-weight: 600; color: inherit; }
 /* הלוח */
 .stack { border-color: var(--line); border-radius: var(--r) var(--r) 0 0; }
 .cell, .grid { border-color: var(--rule); }
-.cell { color: var(--mine); }
+/* בכהה משבצות הכתיבה בהירות יותר מהרקע, כדי שהשחורות ייראו חסומות */
+.cell { color: var(--mine); background: var(--cell-bg, var(--card)); }
+.cell.column { background: var(--soft); }
 .cell.black { background: var(--block); }
 .cell.on { background: var(--current); color: #9d174d; }
+.cell .num { color: var(--ink); }
 .cell.on .num { color: #1e1b4b; }
 .cell.wrong { background: var(--wrong); color: var(--red); }
 :root[data-theme=dark] .cell.wrong { color: #fff; }

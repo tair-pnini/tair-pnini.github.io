@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>אות-אות: יצירת חידה</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="תאיר פניני | מרחב לחשיבה">
+<meta property="og:title" content="אות-אות: יצירת חידה">
+<meta property="og:description" content="כותבים ציטוט ומקבלים חידה לשליחה או להדפסה. בלי הרשמה.">
+<meta property="og:image" content="https://tair-pnini.github.io/ot-ot/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../game.css">
@@ -14,8 +21,10 @@
 <script src="/assets/site.js"></script>
 <style>
   main, .credits { max-width: 1040px; }
-  h2 { font-size: 1.15rem; margin: 0 0 12px; }
-  h2 span { font-weight: 400; color: var(--muted); }
+  h2 { font-size: 1.15rem; margin: 0; }
+  .show-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .cols { display: flex; align-items: center; gap: 8px; }
+  .cols label { margin: 0; }
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; align-items: start; margin-top: 22px; }
   .field { margin-bottom: 20px; }
   label { display: block; font-weight: 700; margin-bottom: 5px; }
@@ -30,18 +39,42 @@
   .tick { display: flex; gap: 8px; align-items: baseline; font-weight: 400; margin: 8px 0 0; }
   input[type=checkbox] { accent-color: var(--muted); width: 18px; height: 18px; flex-shrink: 0; transform: translateY(3px); }
   .stepper { display: inline-flex; overflow: hidden; }
-  .stepper button { font: inherit; font-size: 1.4rem; line-height: 1; width: 48px; height: 46px; padding: 0; background: none; color: inherit; border: 0; cursor: pointer; }
+  .stepper button { font: inherit; font-size: 1.4rem; line-height: 1; width: 40px; height: 38px; padding: 0; background: none; color: inherit; border: 0; cursor: pointer; }
   .stepper button:disabled { opacity: .4; cursor: default; }
   .stepper input {
-    width: 60px; text-align: center; font: inherit; font-weight: 700; color: inherit; background: none;
+    width: 46px; text-align: center; font: inherit; font-weight: 700; color: inherit; background: none;
     border: solid var(--line); border-width: 0 1px; appearance: textfield; -moz-appearance: textfield;
   }
   .stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
   .stepper :focus-visible { outline-offset: -3px; }
-  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-  .acts a { text-decoration: none; }
-  #copy { min-width: 9.5em; }
-  .acts .off { opacity: .45; pointer-events: none; }
+  /* הכפתורים מתחת לתצוגה, ונשארים בתחתית המסך כשהחידה ארוכה */
+  .acts { display: flex; gap: 8px; position: sticky; bottom: 0; background: inherit; padding: 10px 0; }
+  .acts .btn { flex: 1; min-height: 42px; padding: 4px 10px; white-space: nowrap; }
+  /* חלון "סיימתי" */
+  #ready { width: min(720px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow: auto; padding: 18px 22px 20px; text-align: start; }
+  #ready a.btn { text-decoration: none; }
+  .ready-top { display: flex; align-items: center; justify-content: space-between; }
+  .ready-top h2 { font-size: 1.5rem; margin: 0; }
+  #x { min-width: 44px; padding: 4px; font-size: 1.3rem; line-height: 1; border: 0; background: none; }
+  .ready-in { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 26px; margin-top: 12px; }
+  #ready.no-qr .ready-in { grid-template-columns: minmax(0, 1fr); }
+  #ready.no-qr .qr { display: none; }
+  #text { min-height: 5.4em; }
+  .url { direction: ltr; text-align: left; font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 4px 0 12px; }
+  .send { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .send .wide { grid-column: 1 / -1; }
+  .send .btn, .qr .btn { min-height: 44px; padding: 4px 10px; }
+  .qr { display: grid; gap: 8px; align-content: start; }
+  #qr { display: block; width: 100%; padding: 0; border: 0; background: #fff; cursor: zoom-in; border-radius: var(--r); }
+  #qr svg, #big svg { display: block; width: 100%; height: auto; }
+  .tell { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  #big { width: min(92vw, 92dvh); max-width: none; padding: 0; border: 0; background: #fff; cursor: zoom-out; }
+  @media (max-width: 620px) {
+    #ready { padding: 14px 14px 18px; }
+    .ready-in { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .qr { grid-template-columns: 120px 1fr; align-items: center; }
+    .qr #qr { grid-row: span 2; }
+  }
   .show { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: var(--r); padding: 14px 16px 16px; }
   :root[data-theme=dark] .show { background: #1c1b3a; }
   iframe { display: block; width: 100%; height: 420px; border: 0; }
@@ -49,7 +82,6 @@
   @media (max-width: 760px) {
     .show { margin: 0 -12px; border-inline: 0; border-radius: 0; padding-inline: 12px; }
     .two { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-    .acts .btn { flex: 1 1 100%; }
   }
 </style>
 </head>
@@ -59,47 +91,73 @@
   <div class="title"><h1><span class="tiles" role="img" aria-label="אות-אות"><span aria-hidden="true">א</span><span aria-hidden="true">ו</span><span aria-hidden="true">ת</span><span aria-hidden="true" class="gapcell"></span><span aria-hidden="true">א</span><span aria-hidden="true" class="lit">ו</span><span aria-hidden="true">ת</span></span> יצירת חידה</h1></div>
   <p class="how">כותבים ציטוט, רואים את החידה, ושולחים לתלמידים קישור או דף מודפס. בלי הרשמה. <a href="../">לחידה לדוגמה</a></p>
 
-  <div class="two">
-    <form id="form" autocomplete="off">
+  <form id="form" class="two" autocomplete="off">
+    <div>
       <div class="field">
         <label for="quote">הציטוט</label>
         <textarea id="quote" aria-describedby="quoteHint"></textarea>
         <p class="hint" id="quoteHint" role="status"></p>
       </div>
       <div class="field">
-        <label for="source">מי אמר או כתב</label>
+        <label for="source">מי אמר/ה או כתב/ה</label>
         <input type="text" id="source" maxlength="40" aria-describedby="sourceHint">
         <label class="tick"><input type="checkbox" id="inGame" checked> <span>השם הוא חלק מהחידה, ונחשף אות אחר אות</span></label>
         <p class="hint" id="sourceHint" role="status"></p>
       </div>
       <div class="field">
-        <label for="cols">מספר עמודות</label>
-        <div class="stepper">
-          <button type="button" id="more" aria-label="עוד עמודה">+</button>
-          <input type="number" id="cols" min="6" max="16" value="10" inputmode="numeric" aria-describedby="colsHint">
-          <button type="button" id="less" aria-label="עמודה פחות">−</button>
-        </div>
-        <p class="hint" id="colsHint" role="status"></p>
-      </div>
-      <div class="field">
         <label for="by">השם שלך <span style="font-weight:400">(לא חובה)</span></label>
         <input type="text" id="by" maxlength="30" aria-describedby="byHint">
-        <p class="hint" id="byHint">יופיע מעל החידה, לכל מי שיש לו את הקישור או הדף המודפס.</p>
+        <p class="hint" id="byHint">יופיע בחידה ובדף המודפס, גלוי לכל מי שרואה אותם.</p>
       </div>
-      <div class="acts">
-        <button type="button" class="btn main off" id="copy" disabled>העתקת קישור</button>
-        <a class="btn off" id="open" target="_blank" rel="noopener" aria-disabled="true">פתיחת החידה</a>
-        <a class="btn off" id="print" target="_blank" rel="noopener" aria-disabled="true">דף להדפסה</a>
-      </div>
-      <p class="hint">החידה שמורה בתוך הקישור עצמו, ולא אצלנו. אחרי ששולחים קישור אי אפשר לשנות או למחוק אותו, ולכל שינוי נוצר קישור חדש.</p>
-    </form>
+    </div>
 
     <section class="show" aria-label="תצוגה מקדימה">
-      <h2>תצוגה מקדימה <span>(אפשר לנסות לפתור)</span></h2>
+      <div class="show-top">
+        <h2>תצוגה מקדימה</h2>
+        <div class="cols">
+          <label for="cols">עמודות</label>
+          <div class="stepper">
+            <button type="button" id="more" aria-label="עוד עמודה">+</button>
+            <input type="number" id="cols" min="6" max="16" value="10" inputmode="numeric" aria-describedby="colsHint">
+            <button type="button" id="less" aria-label="עמודה פחות">−</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="colsHint" role="status"></p>
       <p id="empty">החידה תופיע כאן כשיהיה ציטוט</p>
-      <iframe id="preview" title="תצוגה מקדימה של החידה" hidden></iframe>
+      <iframe id="preview" title="תצוגה מקדימה של החידה, אפשר לנסות לפתור" hidden></iframe>
+      <div class="acts">
+        <button type="button" class="btn main" id="finish" disabled>סיימתי</button>
+      </div>
     </section>
-  </div>
+  </form>
+
+  <dialog id="ready" aria-labelledby="readyTitle">
+    <div class="ready-top"><h2 id="readyTitle">החידה מוכנה</h2><button type="button" class="btn" id="x" aria-label="סגירה וחזרה לעריכה">×</button></div>
+    <div class="ready-in">
+      <div>
+        <label for="text">ההודעה שתישלח <span style="font-weight:400">(אפשר לשנות)</span></label>
+        <textarea id="text"></textarea>
+        <p class="url" id="url"></p>
+        <div class="send">
+          <a class="btn main wide" id="wa" target="_blank" rel="noopener">שליחה בוואטסאפ</a>
+          <button type="button" class="btn" id="copy">העתקת קישור</button>
+          <button type="button" class="btn" id="shareAny" hidden>שיתוף אחר</button>
+          <a class="btn" id="print" target="_blank" rel="noopener">הדפסה</a>
+          <a class="btn" id="open" target="_blank" rel="noopener">פתיחת החידה</a>
+        </div>
+      </div>
+      <div class="qr">
+        <button type="button" id="qr" aria-label="הגדלת קוד ה-QR"></button>
+        <button type="button" class="btn" id="qrBig">QR על כל המסך</button>
+        <button type="button" class="btn" id="qrSave">הורדת QR</button>
+      </div>
+    </div>
+    <p class="hint">החידה שמורה בתוך הקישור. אם משנים בה משהו אחרי ששלחתם, צריך לשלוח קישור חדש.</p>
+    <p class="tell">איך היה ליצור? ואיך היה בכיתה? <a href="/write/?from=%2Fot-ot%2Fcreate%2F">אשמח לשמוע</a>.<br>הציטוט יכול להתאים לכולם? <a id="suggest" href="/write/?from=%2Fot-ot%2Fcreate%2F">אפשר לשלוח לי אותו</a>, ואולי (בלי נדר) אפרסם באתר. עם קרדיט, כמובן.</p>
+  </dialog>
+  <dialog id="big" aria-label="קוד QR לחידה"></dialog>
+
 </main>
 
 <footer class="credits">
@@ -165,13 +223,7 @@
       : ok && quote.length / cols > 14 ? 'הציטוט ארוך, ולכן הטבלה תהיה גבוהה והמשבצות בדף המודפס קטנות. כדאי להוסיף עמודות.' : '');
 
     code = ok ? OtLink.encode({ quote: raw, source: $('source').value, cols, sourceInGame: inGame, by: $('by').value }) : '';
-    $('copy').disabled = !ok;
-    $('copy').textContent = COPY_LABEL;
-    for (const id of ['copy', 'open', 'print']) $(id).classList.toggle('off', !ok);
-    for (const [id, base] of [['open', PLAY], ['print', PRINT]]) {
-      if (ok) { $(id).href = `${base}#${code}`; $(id).removeAttribute('aria-disabled'); }
-      else { $(id).removeAttribute('href'); $(id).setAttribute('aria-disabled', 'true'); }
-    }
+    $('finish').disabled = !ok;
     saveDraft();
     clearTimeout(timer);
     timer = setTimeout(showPreview, 350);
@@ -196,14 +248,69 @@
     watcher.observe(main);
   });
 
+  // ===== חלון "סיימתי" =====
+  const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  const MESSAGE = 'הכנתי לכם חידה 🧩\nציטוט מסתתר בטבלה, ואתם מגלים אותו אות אחר אות.';
+  let link = '', qr = null;
+  $('text').value = MESSAGE;
+  const message = () => `${$('text').value.trim()}\n${link}`.trim();
+  const updateMessage = () => { $('wa').href = `https://wa.me/?text=${encodeURIComponent(message())}`; };
+
+  function loadQrLib() {
+    return new Promise((done, fail) => {
+      if (window.QRCode) return done();
+      const s = document.createElement('script');
+      s.src = QR_LIB;
+      s.onload = done;
+      s.onerror = () => { s.remove(); fail(); };
+      document.head.append(s);
+    });
+  }
+
+  async function finish() {
+    link = `${PLAY}#${code}`;
+    $('url').textContent = link;
+    $('open').href = link;
+    $('print').href = `${PRINT}#${code}`;
+    $('copy').textContent = COPY_LABEL;
+    $('shareAny').hidden = !navigator.share;
+    updateMessage();
+    $('ready').classList.add('no-qr');
+    $('ready').showModal();
+    try { await loadQrLib(); } catch { return; } // בלי רשת לספרייה: כל השאר עובד
+    qr = new QRCode(document.createElement('div'), { text: link, correctLevel: QRCode.CorrectLevel.L })._oQRCode;
+    // שוליים לבנים של 4 משבצות, כדי שייסרק גם על רקע כהה
+    const n = qr.getModuleCount();
+    let path = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) path += `M${x + 4} ${y + 4}h1v1h-1z`;
+    const svg = `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+    $('qr').innerHTML = svg;
+    $('big').innerHTML = svg;
+    $('ready').classList.remove('no-qr');
+  }
+
+  function saveQr() {
+    const n = qr.getModuleCount(), px = Math.ceil(1000 / (n + 8)), size = px * (n + 8);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, size, size);
+    g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + 4) * px, (y + 4) * px, px, px);
+    const a = document.createElement('a');
+    a.download = 'אות-אות QR.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }
+
   async function copyLink() {
-    const url = `${PLAY}#${code}`;
     let ok = false;
-    try { await navigator.clipboard.writeText(url); ok = true; }
+    try { await navigator.clipboard.writeText(link); ok = true; }
     catch {
       const box = document.createElement('textarea');
-      box.value = url;
-      document.body.append(box);
+      box.value = link;
+      $('ready').append(box);
       box.select();
       try { ok = document.execCommand('copy'); } catch { ok = false; }
       box.remove();
@@ -211,6 +318,19 @@
     $('copy').textContent = ok ? 'הועתק ✓' : 'ההעתקה לא הצליחה';
     setTimeout(() => { $('copy').textContent = COPY_LABEL; }, 2500);
   }
+
+  $('finish').addEventListener('click', finish);
+  $('x').addEventListener('click', () => $('ready').close());
+  $('text').addEventListener('input', updateMessage);
+  $('copy').addEventListener('click', copyLink);
+  $('shareAny').addEventListener('click', () => navigator.share({ text: message() }).catch(() => { /* ביטול */ }));
+  for (const id of ['qr', 'qrBig']) $(id).addEventListener('click', () => $('big').showModal());
+  $('big').addEventListener('click', () => $('big').close());
+  $('qrSave').addEventListener('click', saveQr);
+  // דף "צור/י קשר" נפתח עם קישור לחידה כבר בתוך ההודעה
+  $('suggest').addEventListener('click', () => {
+    try { sessionStorage.setItem('write-note', `ציטוט שאולי יתאים לכולם:\n${link}\nקרדיט: ${$('by').value.trim()}`); } catch { /* בלי מילוי מראש */ }
+  });
 
   // טיוטה: אם יוצאים מהדף בטעות וחוזרים באותה לשונית, הכול עדיין שם
   const DRAFT = 'ot-ot-draft', FIELDS = ['quote', 'source', 'by'];
@@ -238,7 +358,6 @@
   $('cols').addEventListener('change', () => setCols(Number($('cols').value)));
   $('form').addEventListener('input', update);
   $('form').addEventListener('submit', (e) => e.preventDefault());
-  $('copy').addEventListener('click', copyLink);
   loadDraft();
   update();
 </script>

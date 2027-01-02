@@ -96,6 +96,47 @@ function clearBoard() {
   active = solution.findIndex((c) => c !== ' ');
 }
 
+// שמירת המשחק בדפדפן (localStorage): רענון, יציאה או סגירת הדפדפן לא מוחקים.
+// נמחק כשפותרים, כשמאפסים, או אחרי 60 יום. הזמן נעצר כשיוצאים מהדף.
+const SAVE_DAYS = 60;
+const SAVE_KEY = `ot-ot-game:${location.pathname}${location.hash}`;
+const canSave = !new URLSearchParams(location.search).has('embed');
+function save() {
+  if (!canSave || !started || locked) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), board, active, checks, ms: Date.now() - startedAt })); } catch { /* בלי שמירה */ }
+}
+function forget() { try { localStorage.removeItem(SAVE_KEY); } catch { /* אין מה למחוק */ } }
+function forgetOld() {
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith('ot-ot-game:')) continue;
+    let at = 0;
+    try { at = JSON.parse(localStorage.getItem(key)).at; } catch { /* שמירה פגומה: נמחקת */ }
+    if (!(Date.now() - at < SAVE_DAYS * 864e5)) localStorage.removeItem(key);
+  }
+}
+function resume() {
+  if (!canSave) return;
+  try {
+    forgetOld();
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!s || !Array.isArray(s.board) || s.board.length !== total || !(s.ms >= 0) || !(s.checks >= 0)) return;
+    const left = columnLetters.map((c) => [...c]);
+    const fits = s.board.every((letter, i) => {
+      if (letter === '') return true;
+      const at = isBlack(i) ? -1 : left[i % COLS].indexOf(letter);
+      if (at >= 0) left[i % COLS].splice(at, 1);
+      return at >= 0;
+    });
+    if (!fits) return;
+    board = s.board;
+    available = left;
+    if (Number.isInteger(s.active) && s.active >= 0 && s.active < total && !isBlack(s.active)) active = s.active;
+    checks = s.checks;
+    $('checks').textContent = checks;
+    start(s.ms);
+  } catch { /* שמירה פגומה: מתחילים מחדש */ }
+}
+
 // "מחדש" באמצע משחק: לוח נקי, אבל הזמן והבדיקות ממשיכים
 function restart() {
   clearBoard();
@@ -122,9 +163,10 @@ function reset() {
   render();
 }
 
-function start() {
+function start(ms = 0) {
   started = true;
-  startedAt = Date.now();
+  startedAt = Date.now() - ms;
+  showTime();
   ticker = setInterval(showTime, 500);
   $('start').textContent = 'מחדש';
   $('check').disabled = false;
@@ -205,6 +247,7 @@ function render() {
     parts.push(note);
   }
   $('source').replaceChildren(...parts);
+  save();
 }
 
 function flash(i) {
@@ -282,6 +325,7 @@ function check() {
 
 function win() {
   locked = true;
+  forget();
   clearInterval(ticker);
   const time = elapsed();
   $('time').textContent = time;
@@ -315,6 +359,7 @@ function pressZero() {
   if (!started || locked) return;
   if (zeroArmed) {
     disarmZero();
+    forget();
     reset();
     return;
   }
@@ -364,3 +409,10 @@ $('erase').addEventListener('click', () => { if (started && !locked) erase(); })
 $('closeDone').addEventListener('click', () => $('done').close());
 
 reset();
+resume();
+let leftAt = 0;
+addEventListener('pagehide', () => { save(); leftAt = Date.now(); });
+// חזרה "אחורה" כשהדפדפן הקפיא את הדף: גם אז זמן ההיעדרות לא נספר
+addEventListener('pageshow', (ev) => { if (ev.persisted && started && !locked) startedAt += Date.now() - leftAt; });
+// בפלאפון הדפדפן עלול להיסגר ברקע בלי אזהרה
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

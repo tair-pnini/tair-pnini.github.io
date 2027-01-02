@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>צור/י קשר | תאיר פניני</title>
+<script src="/assets/site.js"></script>
+<script src="/assets/feedback.js" defer></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f8f9fc; color: #1e1b4b; font-family: 'Assistant', sans-serif; line-height: 1.5; }
+  main { font-size: 1.1rem; width: 100%; max-width: 600px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; }
+  p { margin: 0 0 4px; }
+  .lead { font-size: 1.2rem; font-weight: 600; line-height: 1.4; }
+  site-feedback { margin-top: 20px; }
+  site-footer { background: #fff; }
+</style>
+</head>
+<body>
+<site-header style="--tp-max:600px"></site-header>
+<main>
+  <div id="intro">
+    <h1>צור/י קשר</h1>
+    <p class="lead">אני אוהבת לצמוח ולהשתפר, ולכן מעריכה הארות והערות.</p>
+    <p>בכללי, אם יש לך משהו מעניין לכתוב - אשמח לקרוא.</p>
+  </div>
+  <site-feedback></site-feedback>
+</main>
+<site-footer style="--tp-max:600px"></site-footer>
+<script>
+  // אחרי שליחה מסך התודה מחליף את ההקדמה, ובלחיצה על "לכתוב עוד משהו" היא חוזרת
+  document.querySelector('site-feedback').addEventListener('sent', (e) => {
+    document.getElementById('intro').hidden = e.detail;
+    scrollTo(0, 0);
+  });
+</script>
+</body>
+</html>
