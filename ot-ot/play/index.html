@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>אות-אות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../game.css">
+<link rel="stylesheet" href="../page.css">
+<script src="../theme.js"></script>
+<!-- Shared site bars (<site-header>, <site-footer>) -->
+<script src="/assets/site.js"></script>
+<style>
+  /* בפלאפון: כל מילה של המקור בשורה משלה, בלי לחתוך מילה */
+  @media (max-width: 640px) { .source .gap { flex-basis: 100%; height: 0; } }
+  .no-source :is(.source, .src-how) { display: none; }
+  /* בתוך התצוגה המקדימה של דף היצירה */
+  .embed body { background: transparent; }
+  .embed :is(site-header, site-footer, .credits, .title, .how, .make, #broken a) { display: none; }
+  .embed main { padding: 2px 0 8px; }
+  .embed .waiting .tile { visibility: visible; }
+</style>
+<script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+</head>
+<body>
+<site-header style="--tp-max:560px"></site-header>
+<main id="broken" hidden>
+  <h1>הקישור לא שלם</h1>
+  <p>כנראה שחלק מהקישור נחתך בהעתקה. כדאי לבקש אותו שוב ממי ששלח, ולהעתיק את כולו.</p>
+  <p><a href="../">לחידה לדוגמה</a></p>
+</main>
+<main id="game">
+  <div class="title"><h1><span class="tiles" role="img" aria-label="אות-אות"><span aria-hidden="true">א</span><span aria-hidden="true">ו</span><span aria-hidden="true">ת</span><span aria-hidden="true" class="gapcell"></span><span aria-hidden="true">א</span><span aria-hidden="true" class="lit">ו</span><span aria-hidden="true">ת</span></span></h1></div>
+  <p class="how">מעל כל עמודה נמצאות האותיות שלה, בסדר מעורב. בוחרים משבצת ולוחצים על אות מהעמודה. המשפט נקרא מימין לשמאל, ומשבצת שחורה היא רווח. <span class="src-how">אות ממשבצת ממוספרת עוברת גם לעיגול עם אותו מספר, וכך מתגלה של מי המשפט.</span></p>
+
+  <p class="by-user" id="by"></p>
+
+  <div class="bar">
+    <span class="time" id="time">00:00</span>
+    <span class="count">בדיקות: <span id="checks">0</span></span>
+    <button class="btn" id="check" disabled>בדיקה</button>
+    <button class="btn main" id="start">התחלה</button>
+  </div>
+
+  <p class="msg" id="msg" role="status"></p>
+
+  <div id="board" class="waiting">
+    <div class="tops" id="tops"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="source" id="source"></div>
+  <div class="phone-del">
+    <button class="btn" id="erase" disabled>מחיקה</button>
+    <button class="btn" id="zero" disabled>איפוס זמן ובדיקות</button>
+  </div>
+  <div class="make">
+    <p>רוצים חידה עם ציטוט שלכם?</p>
+    <a class="btn main" href="../create/">ליצירת חידה</a>
+  </div>
+</main>
+
+<footer class="credits">
+  <p>הפורמט בהשראת <a href="https://gisnep.com" rel="noopener"><bdi dir="ltr">gisnep.com</bdi></a></p>
+  <p>שימוש חינוכי חופשי, לא מסחרי, ברישיון <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.he" rel="noopener"><bdi dir="ltr">CC BY-NC-SA</bdi></a></p>
+</footer>
+<site-footer style="--tp-max:560px"></site-footer>
+
+<dialog id="done">
+  <h2>כל הכבוד!</h2>
+  <blockquote id="doneQuote"></blockquote>
+  <p class="who" id="doneWho"></p>
+  <p class="stats" id="doneStats"></p>
+  <div class="acts">
+    <button class="btn main" id="share">העתקה לשיתוף</button>
+    <button class="btn" id="closeDone">סגירה</button>
+  </div>
+</dialog>
+
+<script src="../link.js"></script>
+<script>
+  // החידה נקראת מהקישור. המנוע נטען רק אם הקישור תקין.
+  const PUZZLE = OtLink.decode(location.hash.slice(1));
+  addEventListener('hashchange', () => location.reload());
+  if (PUZZLE) {
+    PUZZLE.shareUrl = location.origin + location.pathname + location.hash;
+    document.getElementById('by').textContent = OtLink.credit(PUZZLE.by);
+    if (!PUZZLE.source) document.body.classList.add('no-source');
+    const engine = document.createElement('script');
+    engine.src = '../engine.js';
+    document.body.append(engine);
+  } else {
+    document.getElementById('broken').hidden = false;
+    document.getElementById('game').hidden = true;
+  }
+</script>
+</body>
+</html>

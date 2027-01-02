@@ -8,27 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../game.css">
+<link rel="stylesheet" href="../page.css">
+<script src="../theme.js"></script>
 <!-- Shared site bars (<site-header>, <site-footer>) -->
 <script src="/assets/site.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  html { font-size: 110%; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Assistant', sans-serif;
-    line-height: 1.45;
-  }
-  main { max-width: 560px; margin: 0 auto; padding: 18px 12px 28px; }
-  h1 { font-size: 2rem; font-weight: 800; margin: 0; }
-  .how { color: var(--muted); margin: 2px 0 14px; }
-  footer {
-    max-width: 560px; margin: 0 auto; padding: 14px 12px 26px;
-    border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center;
-  }
-  site-footer { background: #fff; }
-  footer a { color: inherit; }
   /* בפלאפון: כל מילה של המקור בשורה משלה, בלי לחתוך מילה */
   @media (max-width: 640px) { .source .gap { flex-basis: 100%; height: 0; } }
 </style>
@@ -36,8 +20,8 @@
 <body>
 <site-header style="--tp-max:560px"></site-header>
 <main>
-  <h1>אות-אות</h1>
-  <p class="how">מעל כל עמודה נמצאות האותיות שלה, בסדר מעורב. בוחרים משבצת ולוחצים על אות מהעמודה. המשפט נקרא מימין לשמאל, ומשבצת שחורה היא רווח.</p>
+  <div class="title"><h1><span class="tiles" role="img" aria-label="אות-אות"><span aria-hidden="true">א</span><span aria-hidden="true">ו</span><span aria-hidden="true">ת</span><span aria-hidden="true" class="gapcell"></span><span aria-hidden="true">א</span><span aria-hidden="true" class="lit">ו</span><span aria-hidden="true">ת</span></span></h1></div>
+  <p class="how">מעל כל עמודה נמצאות האותיות שלה, בסדר מעורב. בוחרים משבצת ולוחצים על אות מהעמודה. המשפט נקרא מימין לשמאל, ומשבצת שחורה היא רווח. אות ממשבצת ממוספרת עוברת גם לעיגול עם אותו מספר, וכך מתגלה של מי המשפט.</p>
 
   <div class="bar">
     <span class="time" id="time">00:00</span>
@@ -58,11 +42,15 @@
     <button class="btn" id="erase" disabled>מחיקה</button>
     <button class="btn" id="zero" disabled>איפוס זמן ובדיקות</button>
   </div>
+  <div class="make">
+    <p>רוצים חידה עם ציטוט שלכם?</p>
+    <a class="btn main" href="../create/">ליצירת חידה</a>
+  </div>
 </main>
 
-<footer>
-  הפורמט בהשראת <a href="https://gisnep.com" rel="noopener">gisnep.com</a> ·
-  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.he" rel="noopener">CC BY-NC-SA</a>: שימוש חינוכי חופשי, בלי שימוש מסחרי
+<footer class="credits">
+  <p>הפורמט בהשראת <a href="https://gisnep.com" rel="noopener"><bdi dir="ltr">gisnep.com</bdi></a></p>
+  <p>שימוש חינוכי חופשי, לא מסחרי, ברישיון <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.he" rel="noopener"><bdi dir="ltr">CC BY-NC-SA</bdi></a></p>
 </footer>
 <site-footer style="--tp-max:560px"></site-footer>
 

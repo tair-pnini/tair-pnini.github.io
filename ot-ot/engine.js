@@ -1,4 +1,4 @@
-// אות-אות: מנוע החידה. הקובץ זהה ב-tair-pnini.github.io/ot-ot ו-gifted-teachers-il.github.io/math/quotes/1.
+// אות-אות: מנוע החידה. משותף ל-tair-pnini.github.io/ot-ot ול-gifted-teachers-il.github.io/math/quotes/1.
 // הציטוט וההגדרות (PUZZLE) נמצאים ב-index.html של כל דף.
 
 const TO_REGULAR = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
@@ -66,6 +66,16 @@ sourceChars.forEach((letter, s) => {
   ringOf.set(free[at], s);
   free.splice(at, 1);
 });
+
+// מספר לכל עיגול, לפי סדר האותיות במקור: אותו מספר במשבצת ובמקור
+const ringNumber = new Map([...ringOf.values()].sort((a, b) => a - b).map((s, k) => [s, k + 1]));
+function addNumber(el, s) {
+  const num = document.createElement('span');
+  num.className = 'num';
+  num.textContent = ringNumber.get(s);
+  num.setAttribute('aria-hidden', 'true');
+  el.append(num);
+}
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
@@ -167,6 +177,7 @@ function render() {
     if (started && !locked && i === active) cell.classList.add('on');
     if (marked.has(i)) cell.classList.add('wrong');
     cell.textContent = board[i] ? shown(board[i], isWordEnd(i)) : '';
+    if (ringOf.has(i)) addNumber(cell, ringOf.get(i));
     cell.setAttribute('aria-label', `שורה ${Math.floor(i / COLS) + 1}, משבצת ${(i % COLS) + 1}`);
     cell.addEventListener('click', () => { if (started && !locked) { active = i; render(); } });
     return cell;
@@ -183,6 +194,7 @@ function render() {
     const wordEnd = s + 1 >= sourceChars.length || sourceChars[s + 1] === ' ';
     if (givenSource.has(s)) { el.classList.add('given'); el.textContent = shown(letter, wordEnd); }
     else if (typedInSource.get(s)) el.textContent = shown(typedInSource.get(s), wordEnd);
+    if (ringNumber.has(s)) addNumber(el, s);
     return el;
   });
   const parts = [label, ...circles];
@@ -283,7 +295,7 @@ function win() {
   $('doneQuote').textContent = PUZZLE.quote;
   $('doneWho').textContent = PUZZLE.sourceNote ? `${PUZZLE.source} ${PUZZLE.sourceNote}` : PUZZLE.source;
   $('doneStats').innerHTML = `זמן: <span dir="ltr">${time}</span> · ${checksText}`;
-  shareText = `פתרתי את ${PUZZLE.shareName || 'אות-אות'}! 🎉\nזמן: ${time} · בדיקות: ${checks}\nעכשיו תורך: ${location.origin + location.pathname}`;
+  shareText = `פתרתי את ${PUZZLE.shareName || 'אות-אות'}! 🎉\nזמן: ${time} · בדיקות: ${checks}\nעכשיו תורך: ${PUZZLE.shareUrl || location.origin + location.pathname}`;
   $('share').textContent = SHARE_LABEL;
   $('done').showModal();
 }

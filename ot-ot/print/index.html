@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>אות-אות: דף להדפסה</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../game.css">
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  :root { --ink: #000; --muted: #444; --src: 38px; --accent: #1e1b4b; }
+  body { margin: 0; background: #e9edf0; color: #000; font-family: 'Assistant', sans-serif; line-height: 1.4; }
+  .tools { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 14px 12px; }
+  .tools .btn { font: inherit; font-weight: 600; border-radius: 4px; }
+  .tools .btn.main { color: #fff; }
+  .sheet {
+    width: 186mm; height: 264mm; margin: 0 auto 24px; padding: 0; background: #fff;
+    display: flex; flex-direction: column; box-shadow: 0 0 0 12mm #fff; margin-top: 12mm;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 26px; font-weight: 800; margin: 0; }
+  .name { font-size: 16px; }
+  .how { font-size: 14.5px; margin: 6px 0 4px; }
+  .by { font-size: 14.5px; font-weight: 700; margin: 0 0 14px; }
+  .src { color: #000; }
+  #paper { display: block; margin: 0 auto; font-family: 'Assistant', sans-serif; font-weight: 600; }
+  .src .num { color: #333; background: #fff; padding: 0 2px; }
+  .source { gap: 9px 5px; margin: 20px 0 0; }
+  .no-source .source { display: none; }
+  .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; font-size: 12px; color: #333; }
+  .foot p { margin: 0; }
+  .foot b { font-size: 14px; color: #000; }
+  .qr { display: flex; align-items: center; gap: 10px; text-align: start; font-size: 14px; }
+  #qr { width: 38mm; height: 38mm; flex-shrink: 0; }
+  #qr svg { display: block; width: 100%; height: 100%; }
+  [hidden] { display: none !important; }
+  @media print {
+    body { background: #fff; }
+    .tools { display: none; }
+    .sheet { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="tools" id="tools">
+  <button class="btn main" id="go">הדפסה</button>
+  <span>עמוד A4 אחד. אפשר גם לשמור כ-PDF מחלון ההדפסה.</span>
+</div>
+<p class="tools" id="broken" hidden>הקישור לא שלם. כדאי לחזור לדף היצירה ולפתוח משם שוב.</p>
+
+<div class="sheet" id="sheet">
+  <div class="top"><h1>אות-אות</h1><span class="name">שם: ______________________</span></div>
+  <p class="how">מעל כל עמודה נמצאות האותיות שלה, בסדר מעורב. כותבים כל אות במשבצת המתאימה בעמודה, ומוחקים אותה למעלה. המשפט נקרא מימין לשמאל, ומשבצת שחורה היא רווח. אות סופית מופיעה למעלה כאות רגילה.<span id="howSource"> אות ממשבצת עם מספר מעתיקים לעיגול עם אותו מספר, ומגלים של מי המשפט.</span></p>
+  <p class="by" id="by"></p>
+  <svg id="paper" role="img" aria-label="טבלת החידה"></svg>
+  <div class="source" id="source"></div>
+  <div class="foot">
+    <div>
+      <p><b>תאיר פניני | מרחב לחשיבה</b></p>
+      <p><span dir="ltr">tair-pnini.github.io/ot-ot</span></p>
+      <p>הפורמט בהשראת <bdi dir="ltr">gisnep.com</bdi></p>
+      <p>שימוש חינוכי לא מסחרי, <bdi dir="ltr">CC BY-NC-SA</bdi></p>
+    </div>
+    <div class="qr" id="qrBox"><span>לפתרון<br>בפלאפון</span><div id="qr"></div></div>
+  </div>
+</div>
+
+<!-- המנוע מצפה לכפתורים של דף המשחק; כאן הם מוסתרים -->
+<div hidden>
+  <div id="board"><div id="tops"></div><div id="grid"></div></div>
+  <span id="time"></span><span id="checks"></span><p id="msg"></p>
+  <button id="check"></button><button id="start"></button><button id="erase"></button><button id="zero"></button>
+  <dialog id="done"><button id="share"></button><button id="closeDone"></button></dialog>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../link.js"></script>
+<script>
+  const PUZZLE = OtLink.decode(location.hash.slice(1));
+  addEventListener('hashchange', () => location.reload());
+
+  // הטבלה מצוירת כ-SVG: כל הקווים באותו עובי, והאותיות שמעל יושבות בדיוק על העמודות
+  function drawBoard() {
+    const U = 40, T = 30, PAD = 6; // גובה משבצת, גובה אות שמעל, רווח
+    const rows = total / COLS, W = COLS * U, topH = tallest * T + PAD, H = topH + rows * U;
+    const x = (col) => W - (col + 1) * U; // עמודה ראשונה מימין
+    const out = [];
+    const text = (tx, ty, size, t, more = '') => out.push(`<text x="${tx}" y="${ty}" font-size="${size}" text-anchor="middle" ${more}>${t}</text>`);
+    columnLetters.forEach((list, col) => list.forEach((letter, k) =>
+      text(x(col) + U / 2, topH - PAD - (list.length - 1 - k) * T - 4, 23, letter)));
+    solution.forEach((c, i) => {
+      const cx = x(i % COLS), cy = topH + Math.floor(i / COLS) * U;
+      if (c === ' ') out.push(`<rect x="${cx}" y="${cy}" width="${U}" height="${U}"/>`);
+      else if (ringOf.has(i)) {
+        out.push(`<circle cx="${cx + U / 2}" cy="${cy + U / 2 + 2}" r="15" fill="none" stroke="#777" stroke-width="1"/>`);
+        out.push(`<rect x="${cx + U - 13}" y="${cy + 1}" width="12" height="11" fill="#fff"/>`);
+        text(cx + U - 7, cy + 10, 10, ringNumber.get(ringOf.get(i)));
+      }
+    });
+    let thin = '', bold = '';
+    for (let c = 0; c <= COLS; c++) { thin += `M${c * U} 0V${topH}`; bold += `M${c * U} ${topH}V${H}`; }
+    for (let r = 0; r <= rows; r++) bold += `M0 ${topH + r * U}H${W}`;
+    out.push(`<path d="${thin}M0 0H${W}" stroke="#999" stroke-width="1" fill="none"/>`);
+    out.push(`<path d="${bold}" stroke="#000" stroke-width="1.4" stroke-linecap="square" fill="none"/>`);
+
+    const svg = document.getElementById('paper');
+    svg.setAttribute('viewBox', `-1 -1 ${W + 2} ${H + 2}`);
+    svg.innerHTML = out.join('');
+    // הגודל הכי גדול שנכנס למקום שנשאר בעמוד, כך שהדף תמיד עמוד אחד
+    svg.style.height = '0';
+    const last = document.getElementById(PUZZLE.source ? 'source' : 'paper');
+    const room = document.querySelector('.foot').getBoundingClientRect().top - last.getBoundingClientRect().bottom - 20;
+    const scale = Math.min(54 / U, document.getElementById('sheet').clientWidth / (W + 2), room / (H + 2));
+    svg.style.width = `${(W + 2) * scale}px`;
+    svg.style.height = `${(H + 2) * scale}px`;
+  }
+
+  async function layout() {
+    if (window.QRCode) {
+      // הספרייה מחשבת את הקוד, ואנחנו מציירים אותו כ-SVG: חד בכל גודל, וגם קישור ארוך נסרק
+      const qr = new QRCode(document.createElement('div'), {
+        text: new URL('../play/', location.href).href + location.hash,
+        correctLevel: QRCode.CorrectLevel.L,
+      })._oQRCode;
+      const n = qr.getModuleCount();
+      let path = '';
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`;
+      document.getElementById('qr').innerHTML =
+        `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="קוד QR לחידה"><path d="${path}"/></svg>`;
+    } else document.getElementById('qrBox').hidden = true;
+    await document.fonts.ready;
+    drawBoard();
+  }
+
+  if (PUZZLE) {
+    document.getElementById('by').textContent = OtLink.credit(PUZZLE.by);
+    if (!PUZZLE.source) { document.body.classList.add('no-source'); document.getElementById('howSource').hidden = true; }
+    const engine = document.createElement('script');
+    engine.src = '../engine.js';
+    engine.onload = layout;
+    document.body.append(engine);
+    document.getElementById('go').addEventListener('click', () => print());
+  } else {
+    document.getElementById('broken').hidden = false;
+    document.getElementById('tools').hidden = true;
+    document.getElementById('sheet').hidden = true;
+  }
+</script>
+</body>
+</html>

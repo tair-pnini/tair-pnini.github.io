@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>אות-אות: יצירת חידה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../game.css">
+<link rel="stylesheet" href="../page.css">
+<script src="../theme.js"></script>
+<!-- Shared site bars (<site-header>, <site-footer>) -->
+<script src="/assets/site.js"></script>
+<style>
+  main, .credits { max-width: 1040px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  h2 span { font-weight: 400; color: var(--muted); }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; align-items: start; margin-top: 22px; }
+  .field { margin-bottom: 20px; }
+  label { display: block; font-weight: 700; margin-bottom: 5px; }
+  textarea, input[type=text], .stepper {
+    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--muted); border-radius: var(--r);
+  }
+  textarea, input[type=text] { width: 100%; padding: 10px 12px; }
+  textarea { min-height: 6.2em; resize: vertical; display: block; }
+  .hint { color: var(--muted); font-size: .92rem; margin: 5px 0 0; }
+  .hint:empty { display: none; }
+  .hint.bad { color: var(--red); font-weight: 600; }
+  .tick { display: flex; gap: 8px; align-items: baseline; font-weight: 400; margin: 8px 0 0; }
+  input[type=checkbox] { accent-color: var(--muted); width: 18px; height: 18px; flex-shrink: 0; transform: translateY(3px); }
+  .stepper { display: inline-flex; overflow: hidden; }
+  .stepper button { font: inherit; font-size: 1.4rem; line-height: 1; width: 48px; height: 46px; padding: 0; background: none; color: inherit; border: 0; cursor: pointer; }
+  .stepper button:disabled { opacity: .4; cursor: default; }
+  .stepper input {
+    width: 60px; text-align: center; font: inherit; font-weight: 700; color: inherit; background: none;
+    border: solid var(--line); border-width: 0 1px; appearance: textfield; -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  .stepper :focus-visible { outline-offset: -3px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts a { text-decoration: none; }
+  #copy { min-width: 9.5em; }
+  .acts .off { opacity: .45; pointer-events: none; }
+  .show { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: var(--r); padding: 14px 16px 16px; }
+  :root[data-theme=dark] .show { background: #1c1b3a; }
+  iframe { display: block; width: 100%; height: 420px; border: 0; }
+  #empty { color: var(--muted); padding: 56px 16px; text-align: center; margin: 0; }
+  @media (max-width: 760px) {
+    .show { margin: 0 -12px; border-inline: 0; border-radius: 0; padding-inline: 12px; }
+    .two { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    .acts .btn { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<site-header style="--tp-max:1040px"></site-header>
+<main>
+  <div class="title"><h1><span class="tiles" role="img" aria-label="אות-אות"><span aria-hidden="true">א</span><span aria-hidden="true">ו</span><span aria-hidden="true">ת</span><span aria-hidden="true" class="gapcell"></span><span aria-hidden="true">א</span><span aria-hidden="true" class="lit">ו</span><span aria-hidden="true">ת</span></span> יצירת חידה</h1></div>
+  <p class="how">כותבים ציטוט, רואים את החידה, ושולחים לתלמידים קישור או דף מודפס. בלי הרשמה. <a href="../">לחידה לדוגמה</a></p>
+
+  <div class="two">
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <label for="quote">הציטוט</label>
+        <textarea id="quote" aria-describedby="quoteHint"></textarea>
+        <p class="hint" id="quoteHint" role="status"></p>
+      </div>
+      <div class="field">
+        <label for="source">מי אמר או כתב</label>
+        <input type="text" id="source" maxlength="40" aria-describedby="sourceHint">
+        <label class="tick"><input type="checkbox" id="inGame" checked> <span>השם הוא חלק מהחידה, ונחשף אות אחר אות</span></label>
+        <p class="hint" id="sourceHint" role="status"></p>
+      </div>
+      <div class="field">
+        <label for="cols">מספר עמודות</label>
+        <div class="stepper">
+          <button type="button" id="more" aria-label="עוד עמודה">+</button>
+          <input type="number" id="cols" min="6" max="16" value="10" inputmode="numeric" aria-describedby="colsHint">
+          <button type="button" id="less" aria-label="עמודה פחות">−</button>
+        </div>
+        <p class="hint" id="colsHint" role="status"></p>
+      </div>
+      <div class="field">
+        <label for="by">השם שלך <span style="font-weight:400">(לא חובה)</span></label>
+        <input type="text" id="by" maxlength="30" aria-describedby="byHint">
+        <p class="hint" id="byHint">יופיע מעל החידה, לכל מי שיש לו את הקישור או הדף המודפס.</p>
+      </div>
+      <div class="acts">
+        <button type="button" class="btn main off" id="copy" disabled>העתקת קישור</button>
+        <a class="btn off" id="open" target="_blank" rel="noopener" aria-disabled="true">פתיחת החידה</a>
+        <a class="btn off" id="print" target="_blank" rel="noopener" aria-disabled="true">דף להדפסה</a>
+      </div>
+      <p class="hint">החידה שמורה בתוך הקישור עצמו, ולא אצלנו. אחרי ששולחים קישור אי אפשר לשנות או למחוק אותו, ולכל שינוי נוצר קישור חדש.</p>
+    </form>
+
+    <section class="show" aria-label="תצוגה מקדימה">
+      <h2>תצוגה מקדימה <span>(אפשר לנסות לפתור)</span></h2>
+      <p id="empty">החידה תופיע כאן כשיהיה ציטוט</p>
+      <iframe id="preview" title="תצוגה מקדימה של החידה" hidden></iframe>
+    </section>
+  </div>
+</main>
+
+<footer class="credits">
+  <p>הפורמט בהשראת <a href="https://gisnep.com" rel="noopener"><bdi dir="ltr">gisnep.com</bdi></a></p>
+  <p>שימוש חינוכי חופשי, לא מסחרי, ברישיון <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.he" rel="noopener"><bdi dir="ltr">CC BY-NC-SA</bdi></a></p>
+</footer>
+<site-footer style="--tp-max:1040px"></site-footer>
+
+<script src="../link.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const PLAY = new URL('../play/', location.href).href;
+  const PRINT = new URL('../print/', location.href).href;
+  const COPY_LABEL = 'העתקת קישור';
+  let cols = 10, code = '', shownCode = '', timer;
+
+  function hint(id, text, bad) {
+    $(id).textContent = text;
+    $(id).classList.toggle('bad', !!bad);
+  }
+
+  // אותיות מהמקור שאין להן משבצת בציטוט, ולכן יוצגו מראש
+  function missingLetters(quote, source) {
+    const pool = [...quote];
+    return [...source.replace(/ /g, '')].filter((c) => {
+      const i = pool.indexOf(c);
+      if (i >= 0) pool.splice(i, 1);
+      return i < 0;
+    }).length;
+  }
+
+  function update() {
+    const raw = $('quote').value;
+    const quote = OtLink.letters(OtLink.tidy(raw));
+    const name = OtLink.letters(OtLink.tidy($('source').value));
+    // בזמן הקלדה (למשל "1" בדרך ל-12) נשארים עם המספר התקין האחרון
+    const typed = Number($('cols').value);
+    if (Number.isInteger(typed) && typed >= OtLink.MIN_COLS && typed <= OtLink.MAX_COLS) cols = typed;
+    $('more').disabled = cols >= OtLink.MAX_COLS;
+    $('less').disabled = cols <= OtLink.MIN_COLS;
+    let ok = true;
+
+    if (!raw.trim()) { ok = false; hint('quoteHint', ''); }
+    else if (quote.length < OtLink.MIN_LETTERS) { ok = false; hint('quoteHint', 'קצר מדי: צריך לפחות 10 אותיות בעברית.', true); }
+    else if (quote.length > OtLink.MAX_QUOTE) {
+      ok = false;
+      hint('quoteHint', `ארוך מדי: ${quote.length} תווים, והמקסימום הוא ${OtLink.MAX_QUOTE}.`, true);
+    } else if (/[0-9a-z]/i.test(raw)) hint('quoteHint', 'מספרים ואותיות באנגלית לא ייכנסו לחידה. כדאי לכתוב אותם במילים בעברית.', true);
+    else hint('quoteHint', 'פיסוק וניקוד לא מופיעים בחידה, רק בציטוט המלא בסיום.');
+
+    const canPlay = name.length > 0;
+    const inGame = canPlay && $('inGame').checked;
+    $('inGame').disabled = !canPlay;
+    const missing = ok && inGame ? missingLetters(quote, name) : 0;
+    if ($('source').value.trim() && !canPlay) hint('sourceHint', 'השם לא בעברית, ולכן הוא יופיע רק במסך הסיום.');
+    else if (canPlay && !inGame) hint('sourceHint', 'השם יופיע רק במסך הסיום, ולא בדף המודפס.');
+    else if (missing) hint('sourceHint', (missing === 1
+      ? 'אות אחת מהשם לא נמצאת בציטוט, ולכן היא תוצג מראש.'
+      : `${missing} אותיות מהשם לא נמצאות בציטוט, ולכן הן יוצגו מראש.`) + ' אם זה מגלה יותר מדי, אפשר להוריד את הסימון.');
+    else hint('sourceHint', '');
+
+    hint('colsHint', cols > 12 ? 'בפלאפון המשבצות יהיו קטנות. עד 12 עמודות נוח יותר.'
+      : ok && quote.length / cols > 14 ? 'הציטוט ארוך, ולכן הטבלה תהיה גבוהה והמשבצות בדף המודפס קטנות. כדאי להוסיף עמודות.' : '');
+
+    code = ok ? OtLink.encode({ quote: raw, source: $('source').value, cols, sourceInGame: inGame, by: $('by').value }) : '';
+    $('copy').disabled = !ok;
+    $('copy').textContent = COPY_LABEL;
+    for (const id of ['copy', 'open', 'print']) $(id).classList.toggle('off', !ok);
+    for (const [id, base] of [['open', PLAY], ['print', PRINT]]) {
+      if (ok) { $(id).href = `${base}#${code}`; $(id).removeAttribute('aria-disabled'); }
+      else { $(id).removeAttribute('href'); $(id).setAttribute('aria-disabled', 'true'); }
+    }
+    saveDraft();
+    clearTimeout(timer);
+    timer = setTimeout(showPreview, 350);
+  }
+
+  function showPreview() {
+    $('empty').hidden = !!code;
+    $('preview').hidden = !code;
+    if (!code || code === shownCode) return;
+    shownCode = code;
+    // replace: כדי שכפתור "אחורה" לא יעבור על כל אות שהוקלדה
+    $('preview').contentWindow.location.replace(`${PLAY}?embed#${code}`);
+  }
+
+  // גובה התצוגה לפי התוכן
+  let watcher;
+  $('preview').addEventListener('load', () => {
+    const main = $('preview').contentDocument.getElementById('game');
+    if (!main) return;
+    if (watcher) watcher.disconnect();
+    watcher = new ResizeObserver(() => { $('preview').style.height = `${Math.max(360, main.offsetHeight + 4)}px`; });
+    watcher.observe(main);
+  });
+
+  async function copyLink() {
+    const url = `${PLAY}#${code}`;
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; }
+    catch {
+      const box = document.createElement('textarea');
+      box.value = url;
+      document.body.append(box);
+      box.select();
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      box.remove();
+    }
+    $('copy').textContent = ok ? 'הועתק ✓' : 'ההעתקה לא הצליחה';
+    setTimeout(() => { $('copy').textContent = COPY_LABEL; }, 2500);
+  }
+
+  // טיוטה: אם יוצאים מהדף בטעות וחוזרים באותה לשונית, הכול עדיין שם
+  const DRAFT = 'ot-ot-draft', FIELDS = ['quote', 'source', 'by'];
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify({ cols, inGame: $('inGame').checked, ...Object.fromEntries(FIELDS.map((f) => [f, $(f).value])) }));
+    } catch { /* בלי טיוטה */ }
+  }
+  function loadDraft() {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(DRAFT));
+      if (!d) return;
+      FIELDS.forEach((f) => { $(f).value = d[f] || ''; });
+      $('inGame').checked = d.inGame;
+      $('cols').value = d.cols;
+    } catch { /* בלי טיוטה */ }
+  }
+
+  function setCols(n) {
+    $('cols').value = Math.min(OtLink.MAX_COLS, Math.max(OtLink.MIN_COLS, Math.round(n) || 10));
+    update();
+  }
+  $('more').addEventListener('click', () => setCols(cols + 1));
+  $('less').addEventListener('click', () => setCols(cols - 1));
+  $('cols').addEventListener('change', () => setCols(Number($('cols').value)));
+  $('form').addEventListener('input', update);
+  $('form').addEventListener('submit', (e) => e.preventDefault());
+  $('copy').addEventListener('click', copyLink);
+  loadDraft();
+  update();
+</script>
+</body>
+</html>

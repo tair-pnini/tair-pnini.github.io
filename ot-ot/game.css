@@ -57,10 +57,14 @@
   content: ""; position: absolute; inset: 9%;
   border: 1.5px solid var(--muted); border-radius: 50%;
 }
+.cell .num, .src .num { position: absolute; font-size: 10px; font-weight: 700; line-height: 1; color: var(--muted); }
+.cell .num { top: 2px; inset-inline-start: 2px; }
+.src { position: relative; }
+.src .num { top: -5px; inset-inline-start: -3px; }
 .nope { animation: nope .5s; }
 @keyframes nope { 30% { background: var(--red); color: #fff; } }
 
-.source { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; margin: 14px 0 8px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px 4px; margin: 18px 0 12px; }
 .source .label { color: var(--muted); margin-inline-end: 6px; }
 .source .gap { width: 14px; }
 .source .note { color: var(--muted); font-weight: 600; margin-inline-start: 6px; white-space: nowrap; }

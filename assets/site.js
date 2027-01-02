@@ -43,7 +43,12 @@
     '.ic{width:1.15em;height:1.15em;flex-shrink:0;display:block}' +
     '.acts{display:flex;align-items:center;gap:8px}' +
     '.link{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;color:var(--muted);font-weight:600}' +
-    '.link:hover{background:#F1F5F9;color:var(--ink)}';
+    '.link:hover{background:#F1F5F9;color:var(--ink)}' +
+    // מצב כהה: רק בדפים שמוסיפים את התכונה dark (כרגע אות-אות)
+    ':host([dark]){--ink:#F3F4FB;--accent:#7DD3FC;--accent-dark:#BAE6FD;--text:#E5E7F2;--muted:#B0B5CB;--line:#34335A;--surface:#14132B}' +
+    ':host([dark]) .logo path:last-of-type{stroke:#EDEDED}' +
+    ':host([dark]) .bar{background:rgba(20,19,43,.94)}:host([dark]) .drop{background:#262548}' +
+    ':host([dark]) :is(.link:hover,.menu[open]>summary,.sub button:hover,.sub.open button,.drop a:hover){background:#3D3C69}';
 
   var HEADER_CSS =
     ':host{position:sticky;top:0;z-index:50}' +
