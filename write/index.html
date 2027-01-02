@@ -30,9 +30,9 @@
 </main>
 <site-footer style="--tp-max:600px"></site-footer>
 <script>
-  // אחרי שליחה מסך התודה מחליף את ההקדמה, ובלחיצה על "לכתוב עוד משהו" היא חוזרת
-  document.querySelector('site-feedback').addEventListener('sent', (e) => {
-    document.getElementById('intro').hidden = e.detail;
+  // אחרי שליחה מסך התודה מחליף את ההקדמה
+  document.querySelector('site-feedback').addEventListener('sent', () => {
+    document.getElementById('intro').hidden = true;
     scrollTo(0, 0);
   });
 </script>

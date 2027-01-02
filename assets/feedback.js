@@ -19,11 +19,10 @@
     .ai + .row { margin-top: 10px; }
     h2 { font-size: 2rem; line-height: 1.15; margin: 0 0 12px; }
     h2:focus { outline: 0; }
-    .done p { color: inherit; font-size: 1.05rem; margin: 0 0 6px; }
-    .done .aside { color: var(--muted); font-size: .95rem; }
-    .done .row { margin-top: 24px; }
+    .done { max-width: 460px; margin: 0 auto; padding-top: 24px; text-align: center; }
+    .done p { color: inherit; font-size: 1.05rem; margin: 0 0 6px; text-wrap: balance; }
+    .done .row { margin-top: 24px; justify-content: center; }
     .back { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 18px; border-radius: 4px; font-weight: 600; color: #fff; background: var(--main); text-decoration: none; }
-    .again { color: inherit; background: none; border: 1px solid var(--muted); }
     legend { padding: 0; margin-bottom: 10px; color: var(--muted); }
     p { margin: 2px 0 8px; color: var(--muted); font-size: .95rem; }
     textarea { min-height: 5.5em; resize: vertical; }
@@ -58,9 +57,8 @@
         <div class="done" hidden>
           <h2 tabindex="-1">תודה שכתבת לי 💛</h2>
           <p>ההודעה הגיעה.</p>
-          <p>אם לא עניתי, ונראה לך שפספסתי - זה לא אישי. אפשר לנסות אותי שוב ו/או באמצעים אחרים.</p>
-          <p class="aside">הפרעת הקשב המופלאה והמאתגרת שלי :)&rlm;</p>
-          <div class="row"><a class="back"></a><button type="button" class="again">לכתוב עוד משהו</button></div>
+          <p>אם לא עניתי, ונראה לך שפספסתי - זה לא אישי. אפשר לנסות אותי שוב ו/או באמצעים אחרים (הפרעת הקשב המופלאה והמאתגרת שלי 🙂).</p>
+          <div class="row"><a class="back"></a></div>
         </div>`;
       const $ = (q) => root.querySelector(q);
       // הסרגל התחתון מעביר מאיזה דף הגיעו
@@ -73,13 +71,12 @@
       $('.back').addEventListener('click', (e) => {
         if (known && history.length > 1 && document.referrer.startsWith(location.origin + from)) { e.preventDefault(); history.back(); }
       });
-      const done = (on) => {
-        $('form').hidden = on;
-        $('.done').hidden = !on;
-        this.dispatchEvent(new CustomEvent('sent', { detail: on }));
-        (on ? $('h2') : $('#note')).focus({ preventScroll: true });
+      const done = () => {
+        $('form').hidden = true;
+        $('.done').hidden = false;
+        this.dispatchEvent(new CustomEvent('sent'));
+        $('h2').focus({ preventScroll: true });
       };
-      $('.again').addEventListener('click', () => done(false));
       // דף אחר באתר יכול להכין התחלה של הודעה (כרגע: הצעת ציטוט מאות-אות)
       try {
         const ready = sessionStorage.getItem('write-note');
@@ -92,7 +89,7 @@
         if (!text) return say('עוד לא נכתב כלום.');
         if (!URL_TO_SHEET) { // במחשב המקומי בלבד: מראים את מסך התודה בלי לשלוח
           $('.done p').textContent = 'תצוגה לדוגמה: ההודעה לא נשלחה, כי הדף עוד לא מחובר לגיליון.';
-          return done(true);
+          return done();
         }
         $('button').disabled = true;
         say('בשליחה…');
@@ -106,7 +103,7 @@
         if (!ok) return say('השליחה לא הצליחה. הטקסט נשאר כאן, אפשר לנסות שוב.');
         $('form').reset();
         say('');
-        done(true);
+        done();
       });
     }
   });
