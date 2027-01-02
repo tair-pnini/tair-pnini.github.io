@@ -1,31 +1,10 @@
 // אות-אות: החידה נשמרת בתוך הקישור עצמו (אחרי ה-#). אין שרת ואין גיליון, והציטוט לא נשלח לשום מקום.
-// מבנה: [עמודות + סימון מקור] [בדיקת תקינות] [ציטוט] 0 [מקור], ואם יש גם 0 [שם היוצר/ת], ב-base64url, ובסוף האות z
-// (כדי שהקישור לא ייגמר בסימן שוואטסאפ משמיט, ולזהות קישור שנחתך).
+// הקישור מתחיל במספר הגרסה של הקידוד ("1"). אחרי שקישורים נשלחו, לא משנים גרסה קיימת (גם לא את הטבלה שלה):
+// כותבים גרסה חדשה, מוסיפים אותה ל-VERSIONS, ומשאירים את הישנות כדי שקישורים ישנים ימשיכו להיפתח.
 const OtLink = (() => {
   const MIN_COLS = 6, MAX_COLS = 16, MAX_QUOTE = 160, MIN_LETTERS = 10, MAX_SOURCE = 40, MAX_BY = 30;
-  const SOURCE_IN_GAME = 64;
 
-  // אות עברית = בית אחד, כדי שהקישור יהיה קצר
-  function toBytes(text) {
-    return [...text].flatMap((ch) => {
-      const c = ch.codePointAt(0);
-      if (c < 128) return [c];
-      if (c >= 0x590 && c < 0x600) return [c - 0x590 + 128];
-      return [0xff, 128 | (c >> 14), 128 | ((c >> 7) & 127), 128 | (c & 127)]; // בלי בית 0, שמפריד בין ציטוט למקור
-    });
-  }
-  function fromBytes(bytes) {
-    let out = '';
-    for (let i = 0; i < bytes.length; i++) {
-      const b = bytes[i];
-      if (b < 128) out += String.fromCharCode(b);
-      else if (b < 0xf0) out += String.fromCharCode(b - 128 + 0x590);
-      else { out += String.fromCodePoint(((bytes[i + 1] & 127) << 14) | ((bytes[i + 2] & 127) << 7) | (bytes[i + 3] & 127)); i += 3; }
-    }
-    return out;
-  }
-
-  const hash = (bytes) => bytes.reduce((h, b) => Math.imul(h ^ b, 16777619) >>> 0, 2166136261);
+  const hash = (text) => [...text].reduce((h, c) => Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0, 2166136261);
 
   // סדר בטקסט שהודבק: שורה חדשה = רווח, וסימן פיסוק שנדבק בין שתי מילים לא מחבר אותן
   function tidy(text) {
@@ -51,35 +30,102 @@ const OtLink = (() => {
       .trim();
   }
 
+  // ---- גרסה 1 ----
+  // אות נפוצה תופסת פחות מקום (קידוד rANS): כל החידה הופכת למספר אחד גדול, שנכתב בספרות ובאותיות באנגלית.
+  // המספר = שכיחות משוערת בעברית. END מסיים שדה, והקבוצות מכסות כל תו שלא בטבלה.
+  const V1 = (() => {
+    const table = [
+      [' ', 180], ['י', 90], ['ו', 85], ['ה', 78], ['ל', 62], ['א', 56], ['ר', 46], ['ת', 44], ['ב', 42], ['ש', 40],
+      ['מ', 40], ['ם', 26], ['נ', 26], ['ע', 28], ['ד', 23], ['ח', 21], ['ק', 18], ['כ', 18], ['פ', 14], ['ט', 11],
+      ['ג', 11], ['ן', 13], ['ז', 10], ['ס', 13], ['צ', 9], ['ך', 8], ['ף', 3], ['ץ', 3],
+      [',', 14], ['.', 12], ['"', 5], ['?', 4], ['!', 4], ['-', 4], ["'", 3], [':', 3], ['–', 2],
+      ['END', 36], ['DIGIT', 4], ['POINT', 4], ['ASCII', 3], ['OTHER', 2],
+    ];
+    const GROUPS = { DIGIT: [48, 10], POINT: [0x590, 112], ASCII: [0, 128], OTHER: [0, 0x110000] };
+    const at = new Map();
+    let sum = 0;
+    for (const [sym, f] of table) { at.set(sym, { sym, f, from: sum }); sum += f; }
+    const TOTAL = sum;
+    const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    const groupOf = (c) => Object.keys(GROUPS).find((g) => c >= GROUPS[g][0] && c < GROUPS[g][0] + GROUPS[g][1]);
+
+    function write({ cols, sourceInGame, fields }) {
+      const steps = []; // [שכיחות, התחלה, סך הכול]
+      const plain = (value, size) => steps.push([1, value, size]);
+      const symbol = (sym) => { const { f, from } = at.get(sym); steps.push([f, from, TOTAL]); };
+      plain(cols - MIN_COLS, MAX_COLS - MIN_COLS + 1);
+      plain(sourceInGame ? 1 : 0, 2);
+      for (const field of fields) {
+        for (const ch of field) {
+          if (at.has(ch)) { symbol(ch); continue; }
+          const c = ch.codePointAt(0), g = groupOf(c);
+          symbol(g);
+          plain(c - GROUPS[g][0], GROUPS[g][1]);
+        }
+        symbol('END');
+      }
+      let x = 1n;
+      for (const [f, from, size] of steps.reverse()) {
+        x = (x / BigInt(f)) * BigInt(size) + BigInt(from) + (x % BigInt(f));
+      }
+      x = x * 256n + BigInt(hash(fields.join('\n')) & 255); // בדיקת תקינות
+      let out = '';
+      for (; x > 0n; x /= 62n) out = DIGITS[Number(x % 62n)] + out;
+      return out;
+    }
+
+    function read(code) {
+      if (!/^[0-9A-Za-z]{1,2000}$/.test(code)) return null;
+      let x = 0n;
+      for (const ch of code) x = x * 62n + BigInt(DIGITS.indexOf(ch));
+      const check = Number(x % 256n);
+      x /= 256n;
+      const plain = (size) => { const v = Number(x % BigInt(size)); x /= BigInt(size); return v; };
+      const symbol = () => {
+        const r = Number(x % BigInt(TOTAL));
+        const { sym, f, from } = [...at.values()].find((e) => r < e.from + e.f);
+        x = BigInt(f) * (x / BigInt(TOTAL)) + BigInt(r - from);
+        return sym;
+      };
+      const cols = plain(MAX_COLS - MIN_COLS + 1) + MIN_COLS;
+      const sourceInGame = plain(2) === 1;
+      const fields = [];
+      while (fields.length < 3) {
+        let field = '';
+        for (;;) {
+          if (x < 1n || field.length > 1000) return null;
+          const sym = symbol();
+          if (sym === 'END') break;
+          field += GROUPS[sym] ? String.fromCodePoint(GROUPS[sym][0] + plain(GROUPS[sym][1])) : sym;
+        }
+        fields.push(field);
+      }
+      // קישור שלם מסתיים בדיוק ב-1, ולכן קישור חתוך או משובש כמעט תמיד מתגלה
+      if (x !== 1n || (hash(fields.join('\n')) & 255) !== check) return null;
+      return { cols, sourceInGame, fields };
+    }
+    return { write, read };
+  })();
+
+  const VERSIONS = { 1: V1 };
+  const CURRENT = '1';
+
   function encode({ quote, source, cols, sourceInGame, by = '' }) {
-    const head = cols + (sourceInGame ? SOURCE_IN_GAME : 0);
-    const body = [...toBytes(tidy(quote)), 0, ...toBytes(tidy(source))];
-    if (tidy(by)) body.push(0, ...toBytes(tidy(by)));
-    const bytes = [head, hash([head, ...body]) & 255, ...body];
-    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + 'z';
+    return CURRENT + VERSIONS[CURRENT].write({ cols, sourceInGame, fields: [quote, source, by].map(tidy) });
   }
 
-  // מחזיר PUZZLE למנוע, או null אם הקישור חסר או פגום
+  // מחזיר PUZZLE למנוע, או null אם הקישור חסר, פגום או מגרסה לא מוכרת
   function decode(code) {
     try {
-      if (!code.endsWith('z')) return null;
-      const raw = atob(code.slice(0, -1).replace(/-/g, '+').replace(/_/g, '/'));
-      const [head, sum, ...body] = [...raw].map((c) => c.charCodeAt(0));
-      if ((hash([head, ...body]) & 255) !== sum) return null;
-      const cols = head & 63;
-      const cut = body.indexOf(0);
-      const end = body.indexOf(0, cut + 1);
-      const main = end < 0 ? body : body.slice(0, end);
-      const quote = fromBytes(body.slice(0, cut));
-      const source = fromBytes(main.slice(cut + 1));
-      const by = end < 0 ? '' : fromBytes(body.slice(end + 1));
-      const seed = hash([head, ...main]); // בלי שם היוצר/ת, כדי שהוספת שם לא תערבב מחדש את האותיות
-      if (cut < 0 || cols < MIN_COLS || cols > MAX_COLS) return null;
+      const data = VERSIONS[code[0]].read(code.slice(1));
+      if (!data) return null;
+      const { cols, sourceInGame, fields: [quote, source, by] } = data;
       const size = letters(quote).length;
       if (size < MIN_LETTERS || size > MAX_QUOTE || source.length > MAX_SOURCE || by.length > MAX_BY) return null;
-      const puzzle = { quote, source, cols, seed, by };
+      // הערבוב לא תלוי בשם היוצר/ת, כדי שהוספת שם לא תערבב מחדש את האותיות
+      const puzzle = { quote, source, cols, by, seed: hash([cols, sourceInGame, quote, source].join('\n')) };
       // מקור שלא משתתף בחידה עובר ל-sourceNote, והמנוע מציג אותו במסך הסיום
-      if (!(head & SOURCE_IN_GAME)) { puzzle.source = ''; puzzle.sourceNote = source; }
+      if (!sourceInGame) { puzzle.source = ''; puzzle.sourceNote = source; }
       return puzzle;
     } catch { return null; }
   }
